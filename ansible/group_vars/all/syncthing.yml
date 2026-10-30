@@ -1,0 +1,70 @@
+---
+# Syncthing devices and folders. The syncthing role renders the whole Syncthing
+# config into the image from these, so editing this file is all adding a
+# device or folder takes. See docs/syncthing-devices.md.
+#
+# Devices are keyed by hostname, as typed at first boot. A laptop's device ID
+# is derived from the syncthing/device-seed pass entry and its hostname
+# (syncthing-identity), so laptops carry no ID here. Per device:
+#
+#   organizations  makes it an organization device: it gets only its
+#                  organizations' career folders and `all_organizations`
+#                  folders. Without it, a device is personal and gets every
+#                  folder
+#   phone          configured by hand in Syncthing-Fork; gets only `phones`
+#                  folders
+#   id             a phone's device ID, from the app (phones make their own
+#                  keys)
+syncthing_devices:
+  bodie: {}
+  tecopa: {}
+  pahrump: {}
+  bishop:
+    organizations: [parallel]
+  pixel-11:
+    phone: true
+    id: MHDANKJ-YGTZ3R2-GIQV6W5-QJOP5UD-PTXFHQ6-4IIJO5Q-TN37JBP-4YWOJQR
+
+# Folders, keyed by Syncthing folder ID. Every personal device gets every
+# folder; each organization in group_vars/all/organizations.yml also gets a
+# career-<name> folder at Documents/career/<name>, shared with that
+# organization's devices. Per folder:
+#
+#   path               relative to the home. A folder inside another one is
+#                      ignored by the outer folder
+#   phones             also shared with phones
+#   all_organizations  also shared with every organization device
+#   ignores            extra .stignore patterns
+#   keep_versions      days to keep deleted and replaced files (default 30;
+#                      0 keeps them forever)
+syncthing_folders:
+  documents:
+    path: Documents
+  notes:
+    path: Documents/notes
+    phones: true
+    # Obsidian rewrites these on every click.
+    ignores:
+      - /.obsidian/workspace.json
+      - /.obsidian/workspace-mobile.json
+  pictures:
+    path: Pictures
+  camera:
+    path: Pictures/camera
+    phones: true
+    # Phones send camera photos and never delete; versions undo a deletion
+    # that starts on one anyway.
+    keep_versions: 0
+  identity:
+    path: Pictures/identity
+    phones: true
+  videos:
+    path: Videos
+  music:
+    path: Music
+  archive:
+    path: Archive
+  transfer:
+    path: Transfer
+    phones: true
+    all_organizations: true

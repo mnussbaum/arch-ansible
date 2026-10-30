@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+"""Derive Syncthing device identities from a shared seed and a hostname.
+
+The same seed and hostname always give the same Ed25519 key and a
+byte-identical certificate, so a device's ID is known before the machine is
+installed and nothing per-device has to be stored.
+
+Subcommands:
+    device-ids HOSTNAME...   Print a JSON object mapping each hostname to its
+                             device ID.
+    write HOSTNAME DIR       Write cert.pem and key.pem for HOSTNAME into DIR,
+                             only if they differ. Prints "changed" or
+                             "unchanged".
+
+The seed is read from stdin (e.g. `pass show syncthing/device-seed | ...`);
+only its first line is used.
+"""
+
+import argparse
+import base64
+import datetime
+import hashlib
+import json
+import os
+import pathlib
+import sys
+
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ed25519
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
+
+# Bumping the version changes every derived identity.
+SALT = b"syncthing-device-identity-v1"
+LUHN_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+
+# Fixed, so the certificate bytes depend only on the key. 9999-12-31 is RFC
+# 5280's "no well-defined expiration".
+NOT_BEFORE = datetime.datetime(2026, 1, 1, tzinfo=datetime.timezone.utc)
+NOT_AFTER = datetime.datetime(9999, 12, 31, 23, 59, 59, tzinfo=datetime.timezone.utc)
+
+# Matches the subject Syncthing gives its own generated certificates.
+NAME = x509.Name([
+    x509.NameAttribute(NameOID.ORGANIZATION_NAME, "Syncthing"),
+    x509.NameAttribute(NameOID.ORGANIZATIONAL_UNIT_NAME, "Automatically Generated"),
+    x509.NameAttribute(NameOID.COMMON_NAME, "syncthing"),
+])
+
+
+def read_seed() -> bytes:
+    lines = sys.stdin.read().splitlines()
+    if not lines or not lines[0]:
+        sys.exit("No seed on stdin")
+
+    return lines[0].encode()
+
+
+def derive(seed: bytes, hostname: str, purpose: str, length: int) -> bytes:
+    hkdf = HKDF(
+        algorithm=hashes.SHA256(),
+        length=length,
+        salt=SALT,
+        info=f"{purpose}:{hostname}".encode(),
+    )
+
+    return hkdf.derive(seed)
+
+
+def private_key(seed: bytes, hostname: str) -> ed25519.Ed25519PrivateKey:
+    return ed25519.Ed25519PrivateKey.from_private_bytes(
+        derive(seed, hostname, "key", 32)
+    )
+
+
+def certificate(seed: bytes, hostname: str) -> x509.Certificate:
+    key = private_key(seed, hostname)
+    # Positive and non-zero, within the 20 octets RFC 5280 allows.
+    serial = int.from_bytes(derive(seed, hostname, "serial", 8), "big") >> 1 | 1
+
+    builder = (
+        x509.CertificateBuilder()
+        .subject_name(NAME)
+        .issuer_name(NAME)
+        .public_key(key.public_key())
+        .serial_number(serial)
+        .not_valid_before(NOT_BEFORE)
+        .not_valid_after(NOT_AFTER)
+        .add_extension(
+            x509.KeyUsage(
+                digital_signature=True,
+                key_encipherment=True,
+                content_commitment=False,
+                data_encipherment=False,
+                key_agreement=False,
+                key_cert_sign=False,
+                crl_sign=False,
+                encipher_only=False,
+                decipher_only=False,
+            ),
+            critical=True,
+        )
+        .add_extension(
+            x509.ExtendedKeyUsage([
+                ExtendedKeyUsageOID.SERVER_AUTH,
+                ExtendedKeyUsageOID.CLIENT_AUTH,
+            ]),
+            critical=False,
+        )
+        .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+        .add_extension(
+            x509.SubjectAlternativeName([x509.DNSName("syncthing")]),
+            critical=False,
+        )
+    )
+
+    # Ed25519 signatures are deterministic, so the certificate is too.
+    return builder.sign(key, None)
+
+
+def luhn_check(chunk: str) -> str:
+    """Syncthing's base32 Luhn check character for one 13-character chunk."""
+    n = len(LUHN_ALPHABET)
+    factor = 1
+    total = 0
+    for char in chunk:
+        addend = factor * LUHN_ALPHABET.index(char)
+        factor = 1 if factor == 2 else 2
+        total += addend // n + addend % n
+
+    return LUHN_ALPHABET[(n - total % n) % n]
+
+
+def device_id(cert: x509.Certificate) -> str:
+    digest = hashlib.sha256(cert.public_bytes(serialization.Encoding.DER)).digest()
+    encoded = base64.b32encode(digest).decode().rstrip("=")
+
+    chunks = [encoded[i:i + 13] for i in range(0, len(encoded), 13)]
+    checked = "".join(chunk + luhn_check(chunk) for chunk in chunks)
+
+    return "-".join(checked[i:i + 7] for i in range(0, len(checked), 7))
+
+
+def write_if_changed(path: pathlib.Path, content: bytes, mode: int) -> bool:
+    if path.exists() and path.read_bytes() == content:
+        return False
+
+    tmp = path.with_name(path.name + ".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
+    with os.fdopen(fd, "wb") as f:
+        f.write(content)
+    os.replace(tmp, path)
+
+    return True
+
+
+def cmd_device_ids(args: argparse.Namespace) -> None:
+    seed = read_seed()
+
+    ids = {host: device_id(certificate(seed, host)) for host in args.hostnames}
+
+    print(json.dumps(ids, indent=2, sort_keys=True))
+
+
+def cmd_write(args: argparse.Namespace) -> None:
+    seed = read_seed()
+    cert = certificate(seed, args.hostname)
+    key = private_key(seed, args.hostname)
+
+    cert_pem = cert.public_bytes(serialization.Encoding.PEM)
+    key_pem = key.private_bytes(
+        serialization.Encoding.PEM,
+        serialization.PrivateFormat.PKCS8,
+        serialization.NoEncryption(),
+    )
+
+    args.dir.mkdir(parents=True, exist_ok=True)
+    # Key first: a cert without its key would leave Syncthing unable to start.
+    key_changed = write_if_changed(args.dir / "key.pem", key_pem, 0o600)
+    cert_changed = write_if_changed(args.dir / "cert.pem", cert_pem, 0o644)
+
+    print("changed" if key_changed or cert_changed else "unchanged")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = parser.add_subparsers(required=True)
+
+    ids = sub.add_parser("device-ids", help="Print derived device IDs as JSON")
+    ids.add_argument("hostnames", nargs="+")
+    ids.set_defaults(func=cmd_device_ids)
+
+    write = sub.add_parser("write", help="Write a host's cert.pem and key.pem")
+    write.add_argument("hostname")
+    write.add_argument("dir", type=pathlib.Path)
+    write.set_defaults(func=cmd_write)
+
+    args = parser.parse_args()
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()

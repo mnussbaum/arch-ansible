@@ -1,0 +1,10 @@
+[Service]
+# The image's config replaces the live one on every start, so devices and
+# folders not declared in group_vars/all/syncthing.yml never persist.
+ExecStartPre=/usr/bin/install -D -m 0600 /usr/share/syncthing/config.xml %S/syncthing/config.xml
+# Each folder's marker (Syncthing refuses to sync a folder without it; this
+# also creates a root new to this home) and its generated .stignore.
+{% for folder in syncthing_image.folders %}
+ExecStartPre=/usr/bin/install -d %h/{{ folder.path }}/.stfolder
+ExecStartPre=/usr/bin/install -m 0644 /usr/share/syncthing/ignores/{{ folder.id }} %h/{{ folder.path }}/.stignore
+{% endfor %}
