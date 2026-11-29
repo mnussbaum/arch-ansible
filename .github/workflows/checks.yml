@@ -33,7 +33,9 @@ jobs:
   # The recovery guide's steps, run as written on a stock Ubuntu runner, which
   # stands in for the borrowed computer, with loop devices for USB drives.
   recovery-guide:
-    runs-on: ubuntu-latest
+    # Ubuntu 26.04's libgcrypt 1.12.0 breaks rebuilding the key from paper, as
+    # set-up-recovery-computer.md warns.
+    runs-on: ubuntu-24.04
     env:
       ARCH_ANSIBLE_CACHE: /tmp/arch-ansible-cache
     steps:
