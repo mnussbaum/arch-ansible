@@ -121,7 +121,7 @@ def build_as_user(shell, user, password, secrets, timeout):
 def scratch_device(shell):
     """The partition label and parent disk of what's mounted at SCRATCH."""
     _, out = shell.run(
-        f'src=$(findmnt -no SOURCE {SCRATCH}) && lsblk -no PARTLABEL,PKNAME "${{src%%[*}}"'
+        f'src=$(findmnt -no SOURCE {SCRATCH}) && lsblk --nodeps -no PARTLABEL,PKNAME "${{src%%[*}}"'
     )
     fields = out.split()
 
@@ -133,7 +133,7 @@ def medium_disk(shell):
     _, out = shell.run(
         'dm=$(basename "$(readlink -f /dev/mapper/usr)");'
         ' slave=$(command ls /sys/block/"$dm"/slaves | head -1);'
-        ' lsblk -no PKNAME "/dev/$slave"',
+        ' lsblk --nodeps -no PKNAME "/dev/$slave"',
         check=True,
     )
 
