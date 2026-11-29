@@ -71,6 +71,7 @@ jobs:
           key: ci-identity-v2
 
       - name: Restore the AUR repo
+        id: aur-repo
         uses: actions/cache/restore@v4
         with:
           path: ${{ env.BUILD_CACHE }}/aur-repo
@@ -78,6 +79,7 @@ jobs:
           restore-keys: aur-repo-
 
       - name: Restore the pacman package cache
+        id: pacman-pkg
         uses: actions/cache/restore@v4
         with:
           path: ${{ env.BUILD_CACHE }}/pacman-pkg
@@ -109,7 +111,10 @@ jobs:
             -- --test-token --incremental=no
 
       # Saved even after a failed build, so a retry reuses what it got through.
-      # Keyed on the contents, so an unchanged cache isn't saved again.
+      # Keyed on the contents, and skipped when that's the key just restored,
+      # since a cache entry can't be overwritten. Only main saves: every branch
+      # can restore main's entries but not another branch's, so branch saves
+      # would only crowd main's out of the cache budget.
       - name: Collect the build caches
         id: caches
         if: always() && steps.seed.outcome == 'success'
@@ -124,14 +129,18 @@ jobs:
           done
 
       - name: Save the AUR repo
-        if: always() && steps.caches.outcome == 'success'
+        if: >-
+          always() && steps.caches.outcome == 'success' && github.ref == 'refs/heads/main'
+          && steps.aur-repo.outputs.cache-matched-key != format('aur-repo-{0}', steps.caches.outputs.aur-repo)
         uses: actions/cache/save@v4
         with:
           path: ${{ env.BUILD_CACHE }}/aur-repo
           key: aur-repo-${{ steps.caches.outputs.aur-repo }}
 
       - name: Save the pacman package cache
-        if: always() && steps.caches.outcome == 'success'
+        if: >-
+          always() && steps.caches.outcome == 'success' && github.ref == 'refs/heads/main'
+          && steps.pacman-pkg.outputs.cache-matched-key != format('pacman-pkg-{0}', steps.caches.outputs.pacman-pkg)
         uses: actions/cache/save@v4
         with:
           path: ${{ env.BUILD_CACHE }}/pacman-pkg
