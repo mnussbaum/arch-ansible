@@ -32,7 +32,11 @@ podman from podman.io instead, and drop it from the `brew install` line.
 
 Install rootful podman or docker (the scripts use `sudo` when needed), gnupg
 with its smart card daemon, ykman, pass, paperkey and cryptsetup, and start
-pcscd. On Debian or Ubuntu:
+pcscd. Avoid Ubuntu 26.04 until its libgcrypt is 1.12.1 or newer
+(`apt policy libgcrypt20` shows it): 1.12.0 often fails to rebuild the GPG key
+from paper, with "Bad secret key". Ubuntu 24.04, Debian 13 and Fedora work.
+
+On Debian or Ubuntu:
 
 ```sh
 sudo apt install podman git gnupg scdaemon yubikey-manager pass paperkey pcscd cryptsetup
