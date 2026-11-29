@@ -1,4 +1,4 @@
-"""Stage 7: the recovery guide's steps for a borrowed computer, run as the docs
+"""The recovery guide's steps for a borrowed computer, run as the docs
 write them: set the computer up, then rebuild the GPG key from the printed
 guide onto a new root GPG key USB."""
 
