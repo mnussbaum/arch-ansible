@@ -166,7 +166,7 @@ jobs:
           retention-days: 7
           compression-level: 0
 
-  # Stages 3 and 4: install the medium onto a blank disk, then boot it twice.
+  # Install the medium onto a blank disk, then boot it twice.
   vm:
     needs: build
     runs-on: ubuntu-latest
@@ -240,7 +240,7 @@ jobs:
             ${{ env.ARCH_ANSIBLE_CACHE }}/mkosi/images/image/vm/*.ppm
             ${{ env.ARCH_ANSIBLE_CACHE }}/mkosi/images/image/vm/*.txt
 
-  # Stage 6: boot this run's medium as a live system, build the image there
+  # Boot this run's medium as a live system, build the image there
   # natively as its user, then install and boot what that build made.
   native-build:
     needs: build
@@ -320,7 +320,7 @@ jobs:
             ${{ env.ARCH_ANSIBLE_CACHE }}/mkosi/images/image/vm/*.txt
             ${{ env.ARCH_ANSIBLE_CACHE }}/mkosi/images/image/native/*.log
 
-  # Stage 8: install the previous successful main run's medium, update it to
+  # Install the previous successful main run's medium, update it to
   # this run's image from the running system, then check a boot that never
   # completes rolls back. Skipped, with the reason, when there's no previous
   # medium to start from or it was signed with another CI identity.

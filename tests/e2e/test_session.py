@@ -1,4 +1,4 @@
-"""Stage 5: first login at greetd with a software token in place of the
+"""First login at greetd with a software token in place of the
 YubiKey, then pass, the desktop and nvim in the session it starts."""
 
 import pytest

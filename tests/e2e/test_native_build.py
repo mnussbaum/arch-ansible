@@ -1,4 +1,4 @@
-"""Stage 6: bin/build-image builds the image natively on the medium's live
+"""bin/build-image builds the image natively on the medium's live
 system, as its user, the way a person rebuilds from the recovery USB. The
 install stages then install and boot what it built."""
 
