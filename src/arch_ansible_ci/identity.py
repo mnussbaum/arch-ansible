@@ -18,6 +18,8 @@ from pathlib import Path
 SECUREBOOT_SUBJECT = "/CN=arch-ansible CI (throwaway)"
 GPG_UID = "arch-ansible CI (throwaway) <ci@invalid>"
 CANARY_ENTRY = "ci/canary"
+# Where restic-backup and its pass-credential socket look up the repo password.
+RESTIC_PASSWORD_ENTRY = "restic_backup_password"
 MANIFEST = "manifest.json"
 
 
@@ -170,12 +172,14 @@ def pass_env(path):
 
 def make_password_store(path, fingerprint, canary):
     """A git password store, which first login needs to clone it, holding the
-    canary that CI reads back to check pass works."""
+    canary that CI reads back to check pass works and the password of the
+    restic repo CI backs up to."""
     env = pass_env(path)
     for args, stdin in (
         (["init", fingerprint], None),
         (["git", "init"], None),
         (["insert", "--multiline", CANARY_ENTRY], canary),
+        (["insert", "--multiline", RESTIC_PASSWORD_ENTRY], secrets.token_urlsafe(24)),
     ):
         subprocess.run(
             ["pass", *args],

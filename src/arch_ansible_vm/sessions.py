@@ -14,6 +14,7 @@ from arch_ansible_vm.qemu import (
     Vm,
     make_varstore,
     secureboot_cert,
+    usb_controller_args,
     yubikey_qemu_args,
 )
 from arch_ansible_vm.sdboot import select_boot_entry
@@ -103,14 +104,20 @@ def disk_vm(
     gui=False,
     yubikey=False,
     tpm_state=None,
+    usb=False,
 ):
-    """An installed disk booted alone.
+    """An installed disk booted alone, with a USB controller to plug sticks
+    into if `usb`.
 
     Its varstore and TPM state live next to it, so the LUKS keyslots sealed on
     first boot unseal on every later boot, as on real hardware.
     """
     disk = Path(disk)
     varstore = make_varstore(Path(f"{disk}.ovmf_vars.fd"), secureboot_cert())
+    extra_args = [
+        *(usb_controller_args() if usb else ()),
+        *(yubikey_qemu_args() if yubikey else ()),
+    ]
 
     return Vm(
         name=disk.stem,
@@ -125,7 +132,7 @@ def disk_vm(
         echo=echo,
         share=share,
         gui=gui,
-        extra_args=yubikey_qemu_args() if yubikey else (),
+        extra_args=extra_args,
     )
 
 
@@ -211,6 +218,10 @@ def reboot(vm, timeout, log):
 
 
 def power_off(vm, timeout=180):
+    """Power the guest off; does nothing if it's already off."""
+    if vm.proc.poll() is not None:
+        return
+
     vm.log("\n==> powering off")
     vm.shell.c.send("systemctl poweroff\n")
     vm.wait(timeout=timeout)
