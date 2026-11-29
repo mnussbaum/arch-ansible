@@ -55,7 +55,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ env.IDENTITY }}
-          key: ci-identity-v1
+          key: ci-identity-v2
 
       - name: Create the CI identity
         if: steps.identity.outputs.cache-hit != 'true'
@@ -68,7 +68,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ${{ env.IDENTITY }}
-          key: ci-identity-v1
+          key: ci-identity-v2
 
       - name: Restore the AUR repo
         uses: actions/cache/restore@v4
@@ -166,7 +166,7 @@ jobs:
           retention-days: 7
           compression-level: 0
 
-  # Stages 3 and 4: install the medium onto a blank disk, then boot it twice.
+  # Install the medium onto a blank disk, then boot it twice.
   vm:
     needs: build
     runs-on: ubuntu-latest
@@ -183,7 +183,7 @@ jobs:
       - name: Install tools
         run: >-
           pacman -Syu --noconfirm --needed
-          git python uv qemu-desktop edk2-ovmf swtpm virt-firmware zstd imagemagick gnupg
+          git python uv qemu-desktop edk2-ovmf swtpm virt-firmware zstd imagemagick gnupg e2fsprogs
 
       - uses: actions/checkout@v5
 
@@ -214,18 +214,18 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ env.IDENTITY }}
-          key: ci-identity-v1
+          key: ci-identity-v2
           fail-on-cache-miss: true
 
       # The cache stores the path relative to the workspace, which this
       # container mounts somewhere else, so it lands at the same relative path.
-      - name: Install, boot and log in
+      - name: Install, boot, log in and back up
         run: |
           relative=$(realpath -m --relative-to=/home/runner/work/arch-ansible/arch-ansible "$IDENTITY")
           ARCH_ANSIBLE_CI_IDENTITY=$(realpath -m "$GITHUB_WORKSPACE/$relative")
           test -f "$ARCH_ANSIBLE_CI_IDENTITY/manifest.json"
           export ARCH_ANSIBLE_CI_IDENTITY
-          bin/ci test install first_boot session
+          bin/ci test install first_boot session backup
 
       - name: Keep the VM logs
         if: always()
@@ -240,7 +240,7 @@ jobs:
             ${{ env.ARCH_ANSIBLE_CACHE }}/mkosi/images/image/vm/*.ppm
             ${{ env.ARCH_ANSIBLE_CACHE }}/mkosi/images/image/vm/*.txt
 
-  # Stage 8: install the previous successful main run's medium, update it to
+  # Install the previous successful main run's medium, update it to
   # this run's image from the running system, then check a boot that never
   # completes rolls back. Skipped, with the reason, when there's no previous
   # medium to start from or it was signed with another CI identity.
@@ -274,7 +274,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ env.IDENTITY }}
-          key: ci-identity-v1
+          key: ci-identity-v2
           fail-on-cache-miss: true
 
       # The newest successful image run on main other than this one, if its

@@ -1,4 +1,4 @@
-"""Stage 8: update-system takes the previous image to this run's from the
+"""bin/update-system takes the previous image to this run's from the
 running system, and a newer entry that never completes a boot is abandoned
 after its tries for the previous one."""
 

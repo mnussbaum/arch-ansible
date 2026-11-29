@@ -9,6 +9,8 @@ was built with (bin/ci identity), at $ARCH_ANSIBLE_CI_IDENTITY, and needs a
 medium built with --test-token. The update stage installs the medium, then
 updates it to the newer build shared from $ARCH_ANSIBLE_CI_UPDATE, and skips
 with $ARCH_ANSIBLE_CI_UPDATE_SKIP's reason when there's nothing to update from.
+The backup stage backs the session stage's home up to a USB stick and restores
+it on a second install of the medium.
 """
 
 import functools
@@ -21,6 +23,21 @@ from pathlib import Path
 import pytest
 
 from arch_ansible_ci.identity import Manifest, export_gpg_secret_key, load_identity
+from arch_ansible_vm.backup import (
+    SEEDED,
+    Snapshot,
+    back_up_with_the_service,
+    edit_file,
+    file_hashes,
+    init_repo,
+    make_backup_stick,
+    plug_backup_stick,
+    restore_home,
+    seed_home,
+    seeded_paths_in_snapshot,
+    snapshots,
+    user_gid,
+)
 from arch_ansible_vm.checks import (
     EspLayout,
     Partition,
@@ -42,6 +59,7 @@ from arch_ansible_vm.desktop import (
     Home,
     Session,
     Window,
+    as_user,
     home_facts,
     home_user,
     log_in,
@@ -95,6 +113,7 @@ TOKEN_PIN = "123456"
 TOKEN_SO_PIN = "12345678"
 NVIM_DIR = "/var/tmp/ci-nvim"
 NVIM_PACK = ".local/share/nvim/site/pack/core/opt"
+BACKUP_STICK_SIZE = "1G"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -193,11 +212,10 @@ def medium():
     return newest_medium(selected_organizations(None))
 
 
-@pytest.fixture(scope="session")
-def target():
+def blank_target(name):
     """A blank disk to install onto, with no firmware or TPM state left from
     an earlier run."""
-    path = output_dir() / "vm" / "e2e-target.raw"
+    path = output_dir() / "vm" / f"{name}.raw"
     recreate_disk(path, TARGET_SIZE)
     Path(f"{path}.ovmf_vars.fd").unlink(missing_ok=True)
     shutil.rmtree(f"{path}.tpm", ignore_errors=True)
@@ -206,7 +224,11 @@ def target():
 
 
 @pytest.fixture(scope="session")
-def installer(medium, target, log):
+def target():
+    return blank_target("e2e-target")
+
+
+def install(medium, target, log):
     log(f"==> installing {medium.name} onto {target}")
     with installer_vm(medium, target, log, MEMORY, default_cpus()) as vm:
         boot_to_shell(vm, INSTALLER_BOOT_TIMEOUT, log, entry="Installer")
@@ -232,6 +254,11 @@ def installer(medium, target, log):
         power_off(vm, timeout=120)
 
     return facts
+
+
+@pytest.fixture(scope="session")
+def installer(medium, target, log):
+    return install(medium, target, log)
 
 
 @pytest.fixture(scope="session")
@@ -271,23 +298,18 @@ def manifest(identity) -> Manifest:
     return load_identity(identity)
 
 
-def as_user(user):
-    """A command prefix that runs as `user` in a clean environment with their
-    own HOME and runtime dir. runuser alone keeps root's environment, whose
-    profile-set XDG dirs point under /root."""
-    return (
-        f"runuser -u {user} -- env -i PATH=/usr/local/bin:/usr/bin LANG=C.UTF-8"
-        f" USER={user} HOME=$(getent passwd {user} | cut -d: -f6)"
-        f" XDG_RUNTIME_DIR=/run/user/$(id -u {user})"
-    )
-
-
-def read_pass_canary(vm, user, identity):
+def import_gpg_key(vm, user, identity):
+    """Give `user` the GPG key the image's password store is encrypted to."""
     sh = vm.shell
     write_guest_file(sh, "/var/tmp/ci-gpg-key.asc", export_gpg_secret_key(identity))
     sh.run(f"chown {user} /var/tmp/ci-gpg-key.asc", check=True)
     sh.run(f"{as_user(user)} gpg --batch --import /var/tmp/ci-gpg-key.asc", check=True)
     sh.run("rm /var/tmp/ci-gpg-key.asc", check=True)
+
+
+def read_pass_canary(vm, user, identity):
+    sh = vm.shell
+    import_gpg_key(vm, user, identity)
     _, canary = sh.run(f"{as_user(user)} pass show ci/canary")
 
     return canary.strip()
@@ -361,41 +383,58 @@ def check_nvim(vm, user):
     )
 
 
+@dataclass(frozen=True, kw_only=True)
+class FirstLogin:
+    user: str
+    login: Session
+    # The first-login playbook's PLAY RECAP counts, None if it never finished.
+    recap: dict[str, int] | None
+    # The user's sway IPC socket.
+    sock: str
+
+
+def first_login(vm, password, log):
+    """Seed the software token, then log in at greetd with the home's first
+    password and let first login run."""
+    sh = vm.shell
+    user = home_user(sh)
+    seed_software_token(sh, TOKEN_PIN, TOKEN_SO_PIN)
+    quiet_console_password_agents(sh)
+
+    login = log_in(vm, user, password)
+    vm.screenshot("session-login")
+    if login is None:
+        diagnostics = login_diagnostics(vm)
+        log(diagnostics)
+        pytest.fail(f"no session for {user} after logging in at greetd\n{diagnostics}")
+
+    uid = user_uid(sh, user)
+    sock = sway_socket(sh, uid)
+    recap, pane = wait_for_play_recap(
+        vm, uid, sock, TOKEN_PIN, password, FIRST_LOGIN_TIMEOUT
+    )
+    (vm.run_dir / f"{vm.name}-first-login-pane.txt").write_text(pane)
+
+    return FirstLogin(user=user, login=login, recap=recap, sock=sock)
+
+
 @pytest.fixture(scope="session")
 def logged_in(second_boot, target, identity, log):
-    """A third boot of the installed disk: seed the software token, then log
-    in at greetd with the home's first password and let first login run.
-    Yields the running VM for the re-login checks, then powers it off."""
+    """A third boot of the installed disk, through first login. Yields the
+    running VM for the re-login and back-up checks, then powers it off."""
     password = (identity / "home-recovery-key").read_text().strip()
     log(f"==> third boot of {target}: first login")
-    with disk_vm(target, log, MEMORY, default_cpus()) as vm:
+    with disk_vm(target, log, MEMORY, default_cpus(), usb=True) as vm:
         boot_to_shell(vm, DISK_BOOT_TIMEOUT, log)
         sh = vm.shell
-        user = home_user(sh)
-        seed_software_token(sh, TOKEN_PIN, TOKEN_SO_PIN)
-        quiet_console_password_agents(sh)
-
-        login = log_in(vm, user, password)
-        vm.screenshot("session-login")
-        if login is None:
-            diagnostics = login_diagnostics(vm)
-            log(diagnostics)
-            pytest.fail(
-                f"no session for {user} after logging in at greetd\n{diagnostics}"
-            )
-
-        uid = user_uid(sh, user)
-        sock = sway_socket(sh, uid)
-        recap, pane = wait_for_play_recap(
-            vm, uid, sock, TOKEN_PIN, password, FIRST_LOGIN_TIMEOUT
-        )
-        (vm.run_dir / "session-first-login-pane.txt").write_text(pane)
+        logged = first_login(vm, password, log)
+        user, sock = logged.user, logged.sock
         windows = wait_for_windows(sh, sock, (GHOSTTY, FIREFOX))
         firefox_title = open_local_page(sh, sock)
         vm.screenshot("session-desktop")
         facts = SessionFacts(
-            login=login,
-            first_login_recap=recap,
+            login=logged.login,
+            first_login_recap=logged.recap,
             home=home_facts(sh, user),
             canary=read_pass_canary(vm, user, identity),
             windows=windows,
@@ -432,6 +471,108 @@ def relogin(logged_in, identity, log):
 
     return ReloginFacts(
         with_home_password=with_home_password, with_token_pin=with_token_pin
+    )
+
+
+@dataclass(frozen=True, kw_only=True)
+class BackupFacts:
+    user: str
+    host: str
+    # sha256 of each of SEEDED, by its home-relative path.
+    seeded: dict[str, str]
+    service_result: str
+    service_journal: str
+    snapshots: tuple[Snapshot, ...]
+    # The latest snapshot's paths under the seeded directories.
+    seeded_paths: tuple[str, ...]
+
+
+@dataclass(frozen=True, kw_only=True)
+class RestoreFacts:
+    restore_rc: int
+    restore_output: str
+    restored: dict[str, str]
+    # SEEDED[0], edited after the first restore.
+    edited_hash: str
+    second_restore_rc: int
+    second_restore_output: str
+    hash_after_second_restore: str
+
+
+def backup_stick():
+    return output_dir() / "vm" / "e2e-backup.raw"
+
+
+@pytest.fixture(scope="session")
+def backup(logged_in, log):
+    """Plug a blank stick into the logged-in VM, seed files in the home and
+    back them up with restic-backup.service, pointed at the stick."""
+    vm, user, _ = logged_in
+    sh = vm.shell
+    stick = backup_stick()
+    make_backup_stick(stick, BACKUP_STICK_SIZE, user_uid(sh, user), user_gid(sh, user))
+    log(f"==> backing up {user}'s home to {stick}")
+    device, mountpoint = plug_backup_stick(vm, stick)
+    init_repo(sh, user, mountpoint)
+    seeded = seed_home(sh, user)
+    result, journal = back_up_with_the_service(sh, user, device)
+    _, host = sh.run("hostname", check=True)
+
+    return BackupFacts(
+        user=user,
+        host=host.strip(),
+        seeded=seeded,
+        service_result=result,
+        service_journal=journal,
+        snapshots=snapshots(sh, user, device),
+        seeded_paths=seeded_paths_in_snapshot(sh, user, mountpoint),
+    )
+
+
+@pytest.fixture(scope="session")
+def restore(backup, logged_in, medium, identity, log):
+    """Install the medium on a second disk, log in, and restore the home from
+    the back-up stick twice, editing a restored file in between.
+
+    The logged-in VM is powered off first, since the runner has memory for one
+    VM at a time; the stages that use it have finished by now.
+    """
+    power_off(logged_in[0])
+    target = blank_target("e2e-restore")
+    installed = install(medium, target, log)
+    if installed.install_rc != 0:
+        pytest.fail(f"the second install failed:\n{installed.install_output}")
+
+    log(f"==> first boot of {target}")
+    with disk_vm(target, log, MEMORY, default_cpus()) as vm:
+        boot_to_shell(vm, DISK_BOOT_TIMEOUT, log)
+        power_off(vm)
+
+    password = (identity / "home-recovery-key").read_text().strip()
+    log(f"==> second boot of {target}: first login and restore")
+    with disk_vm(target, log, MEMORY, default_cpus(), usb=True) as vm:
+        boot_to_shell(vm, DISK_BOOT_TIMEOUT, log)
+        sh = vm.shell
+        user = first_login(vm, password, log).user
+        import_gpg_key(vm, user, identity)
+        device, _ = plug_backup_stick(vm, backup_stick())
+
+        restore_rc, restore_output = restore_home(sh, user, device)
+        restored = file_hashes(sh, user, SEEDED)
+        edit_file(sh, user, SEEDED[0])
+        edited = file_hashes(sh, user, SEEDED[:1])
+        second_rc, second_output = restore_home(sh, user, device)
+        after = file_hashes(sh, user, SEEDED[:1])
+        power_off(vm)
+
+    return RestoreFacts(
+        restore_rc=restore_rc,
+        restore_output=restore_output,
+        restored=restored,
+        edited_hash=edited.get(SEEDED[0], ""),
+        second_restore_rc=second_rc,
+        second_restore_output=second_output,
+        hash_after_second_restore=after.get(SEEDED[0], ""),
     )
 
 

@@ -1,4 +1,4 @@
-"""Stage 4: the installed disk provisions itself on first boot, and unlocks
+"""The installed disk provisions itself on first boot, and unlocks
 from the TPM with no prompt on the next."""
 
 import pytest

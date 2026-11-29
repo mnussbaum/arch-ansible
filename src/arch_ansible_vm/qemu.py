@@ -267,6 +267,23 @@ def yubikey_qemu_args():
     sys.exit("error: --yubikey: no YubiKey (USB vendor 1050) is plugged in")
 
 
+USB_BUS = "usbxhci"
+
+
+def usb_controller_args():
+    """A USB controller to plug sticks into while the guest runs."""
+    return ["-device", f"qemu-xhci,id={USB_BUS}"]
+
+
+def plug_usb_disk(monitor, file, name):
+    """Plug raw image `file` into the running guest as a removable USB stick."""
+    monitor.cmd(f"drive_add 0 if=none,id={name},file={file},format=raw")
+    monitor.cmd(
+        f"device_add usb-storage,bus={USB_BUS}.0,drive={name},id={name}-stick,"
+        "removable=on"
+    )
+
+
 def build_qemu_args(
     drives,
     varstore,
