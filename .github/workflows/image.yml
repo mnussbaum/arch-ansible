@@ -293,6 +293,7 @@ jobs:
           ARCH_ANSIBLE_CI_IDENTITY=$(realpath -m "$GITHUB_WORKSPACE/$relative")
           test -f "$ARCH_ANSIBLE_CI_IDENTITY/manifest.json"
           echo "ARCH_ANSIBLE_CI_IDENTITY=$ARCH_ANSIBLE_CI_IDENTITY" >> "$GITHUB_ENV"
+          export ARCH_ANSIBLE_CI_IDENTITY
           bin/ci test native_build
 
       # The live medium, grown for the build's scratch, is done with; deleting
