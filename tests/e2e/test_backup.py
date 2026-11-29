@@ -1,4 +1,4 @@
-"""Stage 9: restic-backup.service backs the home up to a USB stick, and a
+"""restic-backup.service backs the home up to a USB stick, and a
 fresh install restores it from there without touching local edits."""
 
 import pytest

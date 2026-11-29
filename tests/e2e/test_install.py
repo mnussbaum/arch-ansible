@@ -1,4 +1,4 @@
-"""Stage 3: the medium's Installer profile writes an installable disk."""
+"""The medium's Installer profile writes an installable disk."""
 
 import pytest
 
