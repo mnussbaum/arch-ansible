@@ -28,6 +28,7 @@ markers = [
   "session: first login with a software token, pass, the desktop and nvim",
   "backup: a restic back-up to a USB stick and a restore on a fresh install",
   "update: an A/B update from the previous image and a rollback",
+  "recovery_guide: the recovery guide's borrowed-computer steps, run as written",
 ]
 
 [tool.pyright]

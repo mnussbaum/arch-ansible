@@ -10,17 +10,36 @@ medium built with --test-token. The update stage installs the medium, then
 updates it to the newer build shared from $ARCH_ANSIBLE_CI_UPDATE, and skips
 with $ARCH_ANSIBLE_CI_UPDATE_SKIP's reason when there's nothing to update from.
 The backup stage backs the session stage's home up to a USB stick and restores
-it on a second install of the medium.
+it on a second install of the medium. The recovery_guide stage runs the
+recovery guide's steps on the machine itself, which stands in for the borrowed
+computer, with loop devices for USB drives.
 """
 
 import functools
 import json
 import os
 import shutil
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
+from doc_commands import doc_command
+from prompts import Answer, run_answering
+from recovery import (
+    SecretKeyPart,
+    attach_loop,
+    borrowed_checkout,
+    detach_loop,
+    make_test_key,
+    otpauth_uris,
+    paperkey_lines,
+    pdf_lines,
+    print_guide_command,
+    read_root_key_usb,
+    secret_key_parts,
+    write_root_key_usb,
+)
 
 from arch_ansible_ci.identity import Manifest, export_gpg_secret_key, load_identity
 from arch_ansible_vm.backup import (
@@ -685,4 +704,194 @@ def rollback(updated, log):
         new_id=uki_id(facts.new_version),
         selected=tuple(selected),
         entries=entries,
+    )
+
+
+# --- the recovery guide, on a stock Ubuntu runner ---------------------------
+
+ROOT_KEY_PASSPHRASE = "ci-old-root-key-usb-passphrase"
+NEW_ROOT_KEY_PASSPHRASE = "ci-new-root-key-usb-passphrase"
+# Room for the 64M image restore-primary-gpg-from-paper burns.
+KEY_USB_SIZE = "128M"
+
+
+@dataclass(frozen=True, kw_only=True)
+class BorrowedComputer:
+    setup_rc: int
+    setup_output: str
+    # The tools the guide uses that aren't on PATH after the setup.
+    missing_tools: tuple[str, ...]
+
+
+@dataclass(frozen=True, kw_only=True)
+class Guide:
+    rc: int
+    output: str
+    # The printed guide's text, a line per printed line.
+    lines: tuple[str, ...]
+
+
+@dataclass(frozen=True, kw_only=True)
+class PaperRestoreFacts:
+    rc: int
+    output: str
+    # Of the key on the new root GPG key USB.
+    fingerprint: str
+    secret_parts: tuple[SecretKeyPart, ...]
+    oath_accounts: str
+
+
+@pytest.fixture(scope="session")
+def recovery_dir():
+    path = output_dir() / "recovery-guide"
+    path.mkdir(parents=True, exist_ok=True)
+
+    return path
+
+
+@pytest.fixture(scope="session")
+def borrowed_computer(recovery_dir):
+    """Part 1: set-up-recovery-computer.md's Ubuntu line, run as written."""
+    command = doc_command(
+        "set-up-recovery-computer.md",
+        "sudo apt install podman git gnupg scdaemon yubikey-manager pass paperkey"
+        " pcscd cryptsetup",
+        extra_args=["-y"],
+    )
+    setup = subprocess.run(
+        ["bash", "-c", command],
+        check=False,
+        capture_output=True,
+        text=True,
+        stdin=subprocess.DEVNULL,
+    )
+    (recovery_dir / "setup.log").write_text(setup.stdout + setup.stderr)
+    tools = ("gpg", "paperkey", "pass", "ykman", "cryptsetup", "podman", "git")
+    missing = tuple(
+        tool
+        for tool in tools
+        if subprocess.run(
+            ["bash", "-c", f"command -v {tool}"], check=False, capture_output=True
+        ).returncode
+    )
+
+    return BorrowedComputer(
+        setup_rc=setup.returncode,
+        setup_output=setup.stdout + setup.stderr,
+        missing_tools=missing,
+    )
+
+
+@pytest.fixture(scope="session")
+def test_key(tmp_path_factory):
+    return make_test_key(tmp_path_factory.mktemp("test-key") / "gnupg")
+
+
+@pytest.fixture(scope="session")
+def checkout(tmp_path_factory, test_key):
+    """The borrowed computer's clone of the repo, with the test key's public
+    key."""
+    return borrowed_checkout(
+        Path(__file__).parents[2],
+        tmp_path_factory.mktemp("borrowed") / "arch-ansible",
+        test_key.public_key,
+    )
+
+
+@pytest.fixture(scope="session")
+def root_key_usb(tmp_path_factory, test_key):
+    """The root GPG key USB the guide was printed from, as create-gpg-key
+    leaves one."""
+    device = attach_loop(tmp_path_factory.mktemp("usb") / "root-key.img", KEY_USB_SIZE)
+    write_root_key_usb(
+        device,
+        ROOT_KEY_PASSPHRASE,
+        {
+            "primary-key.asc": test_key.secret_key,
+            "oath-accounts.txt": test_key.totp_uri + "\n",
+        },
+    )
+
+    yield device
+
+    detach_loop(device)
+
+
+@pytest.fixture(scope="session")
+def guide(borrowed_computer, checkout, root_key_usb, recovery_dir):
+    """The guide printed from the root GPG key USB on the person's own
+    computer, an Arch container here, read back as text."""
+    pdf = recovery_dir / "recovery-guide.pdf"
+    rc, out = run_answering(
+        print_guide_command(checkout, recovery_dir, root_key_usb),
+        [Answer(prompt=r"Enter passphrase for", reply=ROOT_KEY_PASSPHRASE + "\n")],
+        cwd=checkout,
+        log_path=recovery_dir / "generate.log",
+        timeout=1200,
+    )
+    lines = pdf_lines(pdf) if rc == 0 else []
+    (recovery_dir / "recovery-guide.txt").write_text("\n".join(lines))
+
+    return Guide(rc=rc, output=out, lines=tuple(lines))
+
+
+@pytest.fixture(scope="session")
+def paper_restore(borrowed_computer, guide, checkout, tmp_path_factory, recovery_dir):
+    """Part 2: gpg-paper-recovery.md's restore onto a blank USB, typing the
+    printed private key lines and TOTP URIs, then the new USB's contents."""
+    device = attach_loop(
+        tmp_path_factory.mktemp("usb") / "new-root-key.img", KEY_USB_SIZE
+    )
+    command = doc_command(
+        "gpg-paper-recovery.md",
+        "bin/restore-primary-gpg-from-paper /dev/sdX",
+        replace={"/dev/sdX": device},
+    )
+    typed_key = "".join(f"{line}\n" for line in paperkey_lines(guide.lines))
+    typed_totps = "".join(f"{uri}\n" for uri in otpauth_uris(guide.lines))
+    passphrase = NEW_ROOT_KEY_PASSPHRASE + "\n"
+    rc, out = run_answering(
+        command,
+        [
+            Answer(prompt=r'"Private key" section', reply=typed_key + "\x04"),
+            Answer(
+                prompt=r'"Critical TOTP accounts" section', reply=typed_totps + "\x04"
+            ),
+            Answer(prompt=r"Type 'yes' in capital letters", reply="YES\n"),
+            Answer(prompt=r"Enter passphrase for", reply=passphrase),
+            Answer(prompt=r"Verify passphrase", reply=passphrase),
+            Answer(prompt=r"Enter passphrase for", reply=passphrase),
+            Answer(prompt=r"Type the device path to continue", reply=f"{device}\n"),
+        ],
+        cwd=checkout,
+        log_path=recovery_dir / "paper-restore.log",
+        # Asked only when paperkey rejects what was typed, which a test can't fix.
+        stop_at=r"press Enter to try again",
+    )
+
+    try:
+        found = (
+            read_root_key_usb(
+                device,
+                NEW_ROOT_KEY_PASSPHRASE,
+                ("primary-key.asc", "oath-accounts.txt"),
+            )
+            if rc == 0
+            else {}
+        )
+    finally:
+        detach_loop(device)
+
+    fingerprint, parts = "", ()
+    if found.get("primary-key.asc"):
+        fingerprint, parts = secret_key_parts(
+            found["primary-key.asc"], tmp_path_factory.mktemp("restored") / "gnupg"
+        )
+
+    return PaperRestoreFacts(
+        rc=rc,
+        output=out,
+        fingerprint=fingerprint,
+        secret_parts=parts,
+        oath_accounts=found.get("oath-accounts.txt", ""),
     )
