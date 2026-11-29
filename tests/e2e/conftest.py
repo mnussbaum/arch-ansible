@@ -10,7 +10,10 @@ medium built with --test-token. The update stage installs the medium, then
 updates it to the newer build shared from $ARCH_ANSIBLE_CI_UPDATE, and skips
 with $ARCH_ANSIBLE_CI_UPDATE_SKIP's reason when there's nothing to update from.
 The backup stage backs the session stage's home up to a USB stick and restores
-it on a second install of the medium.
+it on a second install of the medium. The native_build stage builds the image
+on the medium's live system as its user, leaving the output in the VM run
+directory's native/output for the install stages, through
+$ARCH_ANSIBLE_CI_MEDIUM.
 """
 
 import functools
@@ -76,11 +79,26 @@ from arch_ansible_vm.desktop import (
     write_guest_file,
 )
 from arch_ansible_vm.disks import newest_medium, output_dir, selected_organizations
+from arch_ansible_vm.native import (
+    BUILD_LOG,
+    OUTPUT,
+    build_as_user,
+    clone_repo,
+    copy_output,
+    give_user_secrets,
+    grow_disk,
+    medium_disk,
+    mount_share,
+    prepare_share,
+    scratch_device,
+    verify_uki,
+)
 from arch_ansible_vm.sessions import (
     boot_to_shell,
     default_cpus,
     disk_vm,
     installer_vm,
+    live_vm,
     power_off,
     reboot,
     recreate_disk,
@@ -114,6 +132,10 @@ TOKEN_SO_PIN = "12345678"
 NVIM_DIR = "/var/tmp/ci-nvim"
 NVIM_PACK = ".local/share/nvim/site/pack/core/opt"
 BACKUP_STICK_SIZE = "1G"
+# The live medium's size, as on a stick with room for a build's scratch.
+LIVE_MEDIUM_SIZE = "100G"
+NATIVE_MEMORY = "12G"
+NATIVE_BUILD_TIMEOUT = 5 * 3600
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -573,6 +595,73 @@ def restore(backup, logged_in, medium, identity, log):
         second_restore_rc=second_rc,
         second_restore_output=second_output,
         hash_after_second_restore=after.get(SEEDED[0], ""),
+    )
+
+
+@dataclass(frozen=True, kw_only=True)
+class NativeBuildFacts:
+    user: str
+    build_rc: int
+    build_log_tail: str
+    scratch_label: str
+    scratch_disk: str
+    medium_disk: str
+    # Read only after a successful build.
+    version: str
+    output_owner: str
+    uki_verify_rc: int
+    uki_verify_output: str
+
+
+def native_share():
+    return output_dir() / "native"
+
+
+@pytest.fixture(scope="session")
+def native_build(medium, identity, log):
+    """Boot the medium's Live System, log in and let first login run, then
+    build the image there as the live user from a clone of this checkout, and
+    copy what it built out to the share."""
+    share = native_share()
+    shutil.rmtree(share, ignore_errors=True)
+    share.mkdir(parents=True)
+    prepare_share(share, Path(__file__).parents[2], identity)
+    grow_disk(medium, LIVE_MEDIUM_SIZE)
+    password = (identity / "home-recovery-key").read_text().strip()
+
+    log(f"==> building natively on the live system of {medium.name}")
+    with live_vm(medium, log, NATIVE_MEMORY, default_cpus(), share=share) as vm:
+        boot_to_shell(vm, INSTALLER_BOOT_TIMEOUT, log, entry="Live System")
+        sh = vm.shell
+        user = first_login(vm, password, log).user
+        mount_share(sh)
+        secrets = give_user_secrets(sh, user, user_uid(sh, user))
+        clone_repo(sh, user)
+        build_rc = build_as_user(sh, user, password, secrets, NATIVE_BUILD_TIMEOUT)
+        scratch_label, scratch_disk = scratch_device(sh)
+        version, owner = copy_output(sh, user) if build_rc == 0 else ("", "")
+        disk = medium_disk(sh)
+        power_off(vm)
+
+    uki_rc, uki_out = -1, "nothing was built"
+    if version:
+        uki_rc, uki_out = verify_uki(
+            share / OUTPUT / f"image_{version}_x86-64.efi",
+            identity / "secureboot.crt",
+        )
+    build_log = (share / BUILD_LOG).read_text(errors="replace")
+
+    return NativeBuildFacts(
+        user=user,
+        build_rc=build_rc,
+        build_log_tail=build_log[-5000:],
+        scratch_label=scratch_label,
+        scratch_disk=scratch_disk,
+        medium_disk=disk,
+        version=version,
+        output_owner=owner,
+        uki_verify_rc=uki_rc,
+        uki_verify_output=uki_out,
     )
 
 

@@ -28,6 +28,7 @@ markers = [
   "session: stage 5, first login with a software token, pass, the desktop and nvim",
   "backup: stage 9, a restic back-up to a USB stick and a restore on a fresh install",
   "update: stage 8, an A/B update from the previous image and a rollback",
+  "native_build: stage 6, bin/build-image on the medium's live system, as its user",
 ]
 
 [tool.pyright]

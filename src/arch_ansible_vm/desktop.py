@@ -164,6 +164,11 @@ def as_user(user):
     )
 
 
+def as_user_sh(user, script):
+    """`script` run by sh as `user`, with ~ as their home."""
+    return f"{as_user(user)} sh -c {shlex.quote(script)}"
+
+
 def home_user(shell):
     """The one homed user, created at first boot."""
     _, out = shell.run("homectl list --json=short", check=True)

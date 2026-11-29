@@ -155,6 +155,8 @@ def _connect(path, timeout=30):
 READY = "__VM_READY__"
 BEGIN_RE = r"^__VM_BEGIN__$"
 RC_RE = r"__RC_(\d+)__END__"
+# The same, as a named group, for combining with a prompt's pattern.
+RC_NAMED_RE = r"__RC_(?P<rc>\d+)__END__"
 
 
 class Shell:
@@ -209,4 +211,30 @@ class Shell:
             self.log(f"[rc={rc}]")
         if check and rc != 0:
             raise RuntimeError(f"guest command failed (rc={rc}): {cmd}\n{out}")
+        return rc, out
+
+    def run_answering(self, cmd, prompt, reply, timeout=120, quiet=False):
+        """Run `cmd`, typing `reply` at each `prompt` (a regex) it shows, such
+        as sudo asking for a password; returns (rc, output)."""
+        self.c.send('echo "__VM_BEG""IN__"; ' + cmd + '; echo "__RC_$?__END__"\n')
+        begin = self.c.expect(BEGIN_RE, timeout=timeout)
+        either = re.compile(f"(?:{prompt})|{RC_NAMED_RE}", re.MULTILINE)
+        deadline = time.monotonic() + timeout
+        answered = 0
+        while True:
+            m = self.c.expect(either, timeout=max(deadline - time.monotonic(), 1))
+            if m["rc"] is not None:
+                break
+
+            self.c.send(reply + "\n")
+            answered += 1
+
+        rc = int(m["rc"])
+        out = self.c.text[begin.end() : m.start()].strip("\n")
+        if not quiet:
+            self.log(f"$ {cmd}")
+            if out:
+                self.log(out)
+            self.log(f"[rc={rc}, answered {answered} prompts]")
+
         return rc, out
