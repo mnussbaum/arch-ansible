@@ -240,6 +240,87 @@ jobs:
             ${{ env.ARCH_ANSIBLE_CACHE }}/mkosi/images/image/vm/*.ppm
             ${{ env.ARCH_ANSIBLE_CACHE }}/mkosi/images/image/vm/*.txt
 
+  # Boot this run's medium as a live system, build the image there
+  # natively as its user, then install and boot what that build made.
+  native-build:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    container:
+      image: archlinux:latest
+      options: --device /dev/kvm --privileged
+    env:
+      ARCH_ANSIBLE_CACHE: /var/cache/arch-ansible
+    steps:
+      - name: Install tools
+        run: >-
+          pacman -Syu --noconfirm --needed
+          git python uv qemu-desktop edk2-ovmf swtpm virt-firmware zstd imagemagick gnupg
+          virtiofsd sbsigntools
+
+      - uses: actions/checkout@v5
+
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: medium
+          path: /tmp/medium
+
+      - name: Unpack the medium
+        run: |
+          images=$ARCH_ANSIBLE_CACHE/mkosi/images/image
+          mkdir -p "$images" "$ARCH_ANSIBLE_CACHE/mkosi-secureboot"
+          for packed in /tmp/medium/*.raw.zst; do
+            zstd -d -q --sparse "$packed" -o "$images/$(basename "$packed" .zst)"
+          done
+          cp /tmp/medium/secureboot.crt "$ARCH_ANSIBLE_CACHE/mkosi-secureboot/mkosi.crt"
+          rm -rf /tmp/medium
+
+      # The Secure Boot key the native build signs with, and the home's first
+      # password, which logs in to the live system and answers its sudo.
+      - name: Restore the CI identity
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.IDENTITY }}
+          key: ci-identity-v2
+          fail-on-cache-miss: true
+
+      - name: Build natively on the live system
+        run: |
+          relative=$(realpath -m --relative-to=/home/runner/work/arch-ansible/arch-ansible "$IDENTITY")
+          ARCH_ANSIBLE_CI_IDENTITY=$(realpath -m "$GITHUB_WORKSPACE/$relative")
+          test -f "$ARCH_ANSIBLE_CI_IDENTITY/manifest.json"
+          echo "ARCH_ANSIBLE_CI_IDENTITY=$ARCH_ANSIBLE_CI_IDENTITY" >> "$GITHUB_ENV"
+          export ARCH_ANSIBLE_CI_IDENTITY
+          bin/ci test native_build
+
+      # The live medium, grown for the build's scratch, is done with; deleting
+      # it leaves the disk room to install the native build.
+      - name: Install and boot the native build
+        run: |
+          images=$ARCH_ANSIBLE_CACHE/mkosi/images/image
+          rm -f "$images"/image_*_x86-64.raw
+          ARCH_ANSIBLE_CI_MEDIUM=$(find "$images/native/output" -name 'image_*_x86-64.raw')
+          test -n "$ARCH_ANSIBLE_CI_MEDIUM"
+          export ARCH_ANSIBLE_CI_MEDIUM
+          bin/ci test install first_boot
+
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-build-logs
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            ${{ env.ARCH_ANSIBLE_CACHE }}/mkosi/images/image/vm/*.log
+            ${{ env.ARCH_ANSIBLE_CACHE }}/mkosi/images/image/vm/*.png
+            ${{ env.ARCH_ANSIBLE_CACHE }}/mkosi/images/image/vm/*.ppm
+            ${{ env.ARCH_ANSIBLE_CACHE }}/mkosi/images/image/vm/*.txt
+            ${{ env.ARCH_ANSIBLE_CACHE }}/mkosi/images/image/native/*.log
+
   # Install the previous successful main run's medium, update it to
   # this run's image from the running system, then check a boot that never
   # completes rolls back. Skipped, with the reason, when there's no previous

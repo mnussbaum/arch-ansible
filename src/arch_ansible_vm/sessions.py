@@ -64,6 +64,26 @@ def installer_vm(medium, target, log, memory, cpus, echo=False):
     )
 
 
+def live_vm(medium, log, memory, cpus, share=None):
+    """The medium booted alone, for its Live System profile. Its writes stay,
+    as on a USB stick, so a build's scratch partition carved from the medium's
+    free space lasts."""
+    run_dir = output_dir() / "vm"
+    varstore = make_varstore(run_dir / "live-vars.fd", secureboot_cert())
+
+    return Vm(
+        name="live",
+        drives=[Drive(file=Path(medium), bootindex=0)],
+        varstore=varstore,
+        tpm_state=run_dir / "live-tpm",
+        run_dir=run_dir,
+        log=log,
+        memory=memory,
+        cpus=cpus,
+        share=share,
+    )
+
+
 def firstboot_credentials(yubikey=False):
     """Answers for everything an installed system's first boot asks, as SMBIOS
     type 11 credentials.

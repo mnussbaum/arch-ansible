@@ -7,7 +7,7 @@ import subprocess
 import time
 from dataclasses import dataclass
 
-from arch_ansible_vm.desktop import as_user
+from arch_ansible_vm.desktop import as_user, as_user_sh
 from arch_ansible_vm.qemu import plug_usb_disk
 from arch_ansible_vm.sessions import recreate_disk
 
@@ -95,11 +95,6 @@ def plug_backup_stick(vm, path, timeout=120):
             )
 
         time.sleep(2)
-
-
-def as_user_sh(user, script):
-    """`script` run by sh in `user`'s home, as `user`."""
-    return f"{as_user(user)} sh -c {shlex.quote(script)}"
 
 
 def init_repo(shell, user, mountpoint):
