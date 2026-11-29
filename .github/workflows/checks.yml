@@ -29,3 +29,36 @@ jobs:
 
       - name: Unit tests
         run: uv run pytest tests/unit
+
+  # The recovery guide's steps, run as written on a stock Ubuntu runner, which
+  # stands in for the borrowed computer, with loop devices for USB drives.
+  recovery-guide:
+    # Ubuntu 26.04's libgcrypt 1.12.0 breaks rebuilding the key from paper, as
+    # set-up-recovery-computer.md warns.
+    runs-on: ubuntu-24.04
+    env:
+      ARCH_ANSIBLE_CACHE: /tmp/arch-ansible-cache
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v6
+
+      # The guide is printed in an Arch container standing in for the person's
+      # own computer, whose Chromium sandbox needs the user namespaces Ubuntu
+      # restricts; pdftotext reads the printed guide back.
+      - name: Set up printing the guide
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo apt-get install -y poppler-utils
+
+      - name: Run the recovery guide
+        run: bin/ci test recovery_guide
+
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recovery-guide-logs
+          retention-days: 7
+          if-no-files-found: ignore
+          path: ${{ env.ARCH_ANSIBLE_CACHE }}/mkosi/images/image/recovery-guide/
