@@ -549,12 +549,13 @@ def backup(logged_in, log):
 
 
 @pytest.fixture(scope="session")
-def restore(backup, logged_in, medium, identity, log):
+def restore(backup, relogin, logged_in, medium, identity, log):
     """Install the medium on a second disk, log in, and restore the home from
     the back-up stick twice, editing a restored file in between.
 
     The logged-in VM is powered off first, since the runner has memory for one
-    VM at a time; the stages that use it have finished by now.
+    VM at a time. Requesting relogin makes the re-login checks, the last to
+    use that VM, run before this whatever order the test modules run in.
     """
     power_off(logged_in[0])
     target = blank_target("e2e-restore")
