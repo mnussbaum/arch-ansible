@@ -33,6 +33,7 @@ from recovery import (
     otpauth_uris,
     paperkey_lines,
     pdf_lines,
+    print_guide_command,
     read_root_key_usb,
     secret_key_parts,
     write_root_key_usb,
@@ -565,7 +566,7 @@ def rollback(updated, log):
     )
 
 
-# --- the recovery guide (stage 7), on a stock Ubuntu runner -----------------
+# --- the recovery guide, on a stock Ubuntu runner ---------------------------
 
 ROOT_KEY_PASSPHRASE = "ci-old-root-key-usb-passphrase"
 NEW_ROOT_KEY_PASSPHRASE = "ci-new-root-key-usb-passphrase"
@@ -677,13 +678,15 @@ def root_key_usb(tmp_path_factory, test_key):
 
 @pytest.fixture(scope="session")
 def guide(borrowed_computer, checkout, root_key_usb, recovery_dir):
-    """The guide printed from the root GPG key USB, read back as text."""
+    """The guide printed from the root GPG key USB on the person's own
+    computer, an Arch container here, read back as text."""
     pdf = recovery_dir / "recovery-guide.pdf"
     rc, out = run_answering(
-        f"bin/generate-gpg-recovery-guide {root_key_usb} {pdf}",
+        print_guide_command(checkout, recovery_dir, root_key_usb),
         [Answer(prompt=r"Enter passphrase for", reply=ROOT_KEY_PASSPHRASE + "\n")],
         cwd=checkout,
         log_path=recovery_dir / "generate.log",
+        timeout=1200,
     )
     lines = pdf_lines(pdf) if rc == 0 else []
     (recovery_dir / "recovery-guide.txt").write_text("\n".join(lines))
@@ -721,6 +724,8 @@ def paper_restore(borrowed_computer, guide, checkout, tmp_path_factory, recovery
         ],
         cwd=checkout,
         log_path=recovery_dir / "paper-restore.log",
+        # Asked only when paperkey rejects what was typed, which a test can't fix.
+        stop_at=r"press Enter to try again",
     )
 
     try:

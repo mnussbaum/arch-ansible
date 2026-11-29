@@ -42,9 +42,13 @@ def read_available(fd):
     return chunk.decode(errors="replace") if chunk else None
 
 
-def run_answering(command, answers, cwd, log_path, timeout=600):
+def run_answering(command, answers, cwd, log_path, timeout=600, stop_at=None):
     """Run `command` with bash in `cwd` on a new terminal, typing each answer's
-    reply once its prompt appears, in order; returns (exit code, output)."""
+    reply once its prompt appears, in order; returns (exit code, output).
+
+    Output matching `stop_at` kills the command, for a prompt that means it
+    failed and would otherwise wait forever.
+    """
     pid, fd = pty.fork()
     if pid == 0:
         os.chdir(cwd)
@@ -65,6 +69,10 @@ def run_answering(command, answers, cwd, log_path, timeout=600):
             ):
                 searched = match.end()
                 type_reply(fd, pending.pop(0).reply)
+
+            if stop_at and re.search(stop_at, output):
+                os.kill(pid, signal.SIGKILL)
+                break
 
             if time.monotonic() > deadline:
                 os.kill(pid, signal.SIGKILL)

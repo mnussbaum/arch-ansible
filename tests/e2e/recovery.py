@@ -6,6 +6,7 @@ import base64
 import os
 import re
 import secrets
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -19,6 +20,24 @@ TOTP_LABEL = "GitHub:mnussbaum"
 PUBKEY_FILE = "ansible/roles/gpg/files/gpg-pubkey.asc"
 # Not the scripts' own mapper name, so the two never collide.
 MAPPER = "ci-root-key-usb"
+
+# Prints the guide on an Arch system standing in for the person's own
+# computer, where the guide is generated, as a user with sudo, as there.
+# DM_DISABLE_UDEV lets cryptsetup make its device nodes itself, since nothing
+# runs udev in the container.
+PRINTER_IMAGE = "docker.io/library/archlinux:latest"
+PRINT_SCRIPT = """set -euo pipefail
+pacman -Syu --noconfirm --needed \\
+  gnupg paperkey cryptsetup qrencode python-markdown chromium sudo >/dev/null
+useradd -m printer
+cat > /etc/sudoers.d/printer <<'SUDOERS'
+printer ALL=(ALL) NOPASSWD: ALL
+Defaults env_keep += "DM_DISABLE_UDEV"
+SUDOERS
+cd /repo
+exec runuser -u printer -- env DM_DISABLE_UDEV=1 \\
+  bin/generate-gpg-recovery-guide "$1" /out/recovery-guide.pdf
+"""
 
 PAPERKEY_LINE = re.compile(r"^\s*\d+:\s")
 HEX_CONTINUATION = re.compile(r"^[\s0-9A-Fa-f]+$")
@@ -266,3 +285,23 @@ def otpauth_uris(lines):
 
 def compact(text):
     return re.sub(r"\s+", "", text)
+
+
+def print_guide_command(checkout, out_dir, device):
+    """The command that prints the guide from the root GPG key USB at
+    `device` into `out_dir`, in an Arch container."""
+    Path(out_dir).chmod(0o777)
+
+    return " ".join(
+        [
+            "docker run --rm --interactive --tty --privileged",
+            "--volume /dev:/dev",
+            f"--volume {shlex.quote(str(checkout))}:/repo:ro",
+            f"--volume {shlex.quote(str(out_dir))}:/out",
+            PRINTER_IMAGE,
+            "bash -c",
+            shlex.quote(PRINT_SCRIPT),
+            "_",
+            shlex.quote(device),
+        ]
+    )

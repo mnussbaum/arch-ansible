@@ -41,13 +41,13 @@ jobs:
 
       - uses: astral-sh/setup-uv@v6
 
-      # What prints the guide on the person's own computer, and reads it back.
-      - name: Install the guide's printing tools
+      # The guide is printed in an Arch container standing in for the person's
+      # own computer, whose Chromium sandbox needs the user namespaces Ubuntu
+      # restricts; pdftotext reads the printed guide back.
+      - name: Set up printing the guide
         run: |
-          sudo apt-get install -y python3-markdown qrencode poppler-utils
-          if ! command -v chromium >/dev/null; then
-            sudo ln -s "$(command -v chromium-browser || command -v google-chrome)" /usr/local/bin/chromium
-          fi
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo apt-get install -y poppler-utils
 
       - name: Run the recovery guide
         run: bin/ci test recovery_guide
