@@ -193,6 +193,11 @@ class NvimFacts:
     # Language server names attached to each sample file, by its kind.
     lsp_clients: dict[str, tuple[str, ...]]
     fixed_script: str
+    # How long the save that formats the script took, what conform logged
+    # during it, and everything reported through vim.notify.
+    save_ms: int
+    conform_log: str
+    notifications: tuple[str, ...]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -406,6 +411,9 @@ def check_nvim(vm, user):
             inactive_plugins=(),
             lsp_clients={"ansible": (), "python": ()},
             fixed_script="",
+            save_ms=0,
+            conform_log="",
+            notifications=(),
         )
 
     found = json.loads(out)
@@ -421,6 +429,9 @@ def check_nvim(vm, user):
             for kind in ("ansible", "python")
         },
         fixed_script=found["fixed_script"],
+        save_ms=found.get("save_ms") or 0,
+        conform_log=found.get("conform_log") or "",
+        notifications=tuple(found.get("notifications") or ()),
     )
 
 
