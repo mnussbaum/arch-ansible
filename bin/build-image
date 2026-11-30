@@ -130,7 +130,7 @@ fi
 
 source bin/_cache_common.sh
 arch_ansible_ensure_cache
-arch_ansible_seed_device_build
+arch_ansible_seed_device_build "$caching"
 
 # mkosi removes its scratch dirs on a clean exit; a crashed or killed build
 # leaves them behind (up to ~17G each). The age cutoff spares a concurrent build.

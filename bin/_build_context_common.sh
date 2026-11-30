@@ -83,8 +83,11 @@ arch_ansible_default_organizations() {
 }
 
 # Prime a device build's caches from what the running image ships, so a rebuild
-# runs offline. Call after bin/_cache_common.sh and arch_ansible_ensure_cache.
+# runs offline. Call after bin/_cache_common.sh and arch_ansible_ensure_cache,
+# with the build's --caching mode.
 arch_ansible_seed_device_build() {
+  local caching="${1:-available}"
+
   # Seed the package cache baked into /usr (mkosi/mkosi.conf ExtraTree) so the rebuild
   # installs offline instead of re-downloading ~2.5G. cp -n leaves a primed cache
   # (reused scratch) alone.
@@ -105,13 +108,15 @@ arch_ansible_seed_device_build() {
   fi
 
   # The .chroot postinst's pacman needs a sync DB, and a device has no system one
-  # (and /var doesn't persist). Seed a persistent copy that mkosi/mkosi.conf
-  # feeds into the image. Only fetch it when missing; once primed, builds reuse it
-  # offline. Root: pacman -Sy refuses to run unprivileged even with a custom
+  # (and /var doesn't persist). Keep a persistent copy that mkosi/mkosi.conf
+  # feeds into the image, and refresh it every build unless --caching force keeps
+  # the build offline: bin/sync-aur reads it to tell official packages from AUR
+  # ones, so a stale copy takes anything added to the official repos since for an
+  # AUR package. Root: pacman -Sy refuses to run unprivileged even with a custom
   # --dbpath. DBs are SigLevel DatabaseOptional, so this needs no keyring. No
-  # `|| true`: if it's missing and the sync fails, the build can't proceed.
+  # `|| true`: a build can't proceed without the DB, or with a stale one.
   local pacman_db="$ARCH_ANSIBLE_CACHE/arch-ansible/pacman-db"
-  if [[ ! -f "$pacman_db/sync/core.db" ]]; then
+  if [[ ! -f "$pacman_db/sync/core.db" || $caching != force ]]; then
     mkdir -p "$pacman_db"
     sudo pacman -Sy --dbpath "$pacman_db" --logfile /dev/null
   fi
