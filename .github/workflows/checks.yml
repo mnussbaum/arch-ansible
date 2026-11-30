@@ -18,7 +18,7 @@ jobs:
           pacman -Syu --noconfirm --needed
           git shellcheck ansible ansible-lint ruff uv qrencode prek pass gnupg openssl
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # The checkout belongs to the runner's user, not the container's root.
       - name: Trust the checkout
@@ -39,9 +39,9 @@ jobs:
     env:
       ARCH_ANSIBLE_CACHE: /tmp/arch-ansible-cache
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10.4.0
 
       # The guide is printed in an Arch container standing in for the person's
       # own computer, whose Chromium sandbox needs the user namespaces Ubuntu
@@ -56,7 +56,7 @@ jobs:
 
       - name: Keep the logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: recovery-guide-logs
           retention-days: 7

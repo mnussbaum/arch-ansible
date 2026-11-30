@@ -34,9 +34,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
 
@@ -52,7 +52,7 @@ jobs:
       # same Secure Boot key and the A/B update can boot the previous run's image.
       - name: Restore the CI identity
         id: identity
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ${{ env.IDENTITY }}
           key: ci-identity-v2
@@ -65,14 +65,14 @@ jobs:
 
       - name: Save the CI identity
         if: steps.identity.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ${{ env.IDENTITY }}
           key: ci-identity-v2
 
       - name: Restore the AUR repo
         id: aur-repo
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ${{ env.BUILD_CACHE }}/aur-repo
           key: aur-repo-
@@ -80,7 +80,7 @@ jobs:
 
       - name: Restore the pacman package cache
         id: pacman-pkg
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ${{ env.BUILD_CACHE }}/pacman-pkg
           key: pacman-pkg-
@@ -90,7 +90,7 @@ jobs:
       # the parsers are built from.
       - name: Restore the neovim plugins and parsers
         id: nvim-site
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ${{ env.BUILD_CACHE }}/nvim-site
           key: nvim-site-
@@ -98,7 +98,7 @@ jobs:
 
       - name: Restore the tree-sitter grammars
         id: nvim-arborist
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ${{ env.BUILD_CACHE }}/nvim-arborist
           key: nvim-arborist-
@@ -151,7 +151,7 @@ jobs:
         if: >-
           always() && steps.caches.outcome == 'success' && github.ref == 'refs/heads/main'
           && steps.aur-repo.outputs.cache-matched-key != format('aur-repo-{0}', steps.caches.outputs.aur-repo)
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ${{ env.BUILD_CACHE }}/aur-repo
           key: aur-repo-${{ steps.caches.outputs.aur-repo }}
@@ -160,7 +160,7 @@ jobs:
         if: >-
           always() && steps.caches.outcome == 'success' && github.ref == 'refs/heads/main'
           && steps.pacman-pkg.outputs.cache-matched-key != format('pacman-pkg-{0}', steps.caches.outputs.pacman-pkg)
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ${{ env.BUILD_CACHE }}/pacman-pkg
           key: pacman-pkg-${{ steps.caches.outputs.pacman-pkg }}
@@ -169,7 +169,7 @@ jobs:
         if: >-
           always() && steps.caches.outcome == 'success' && github.ref == 'refs/heads/main'
           && steps.nvim-site.outputs.cache-matched-key != format('nvim-site-{0}', steps.caches.outputs.nvim-site)
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ${{ env.BUILD_CACHE }}/nvim-site
           key: nvim-site-${{ steps.caches.outputs.nvim-site }}
@@ -178,7 +178,7 @@ jobs:
         if: >-
           always() && steps.caches.outcome == 'success' && github.ref == 'refs/heads/main'
           && steps.nvim-arborist.outputs.cache-matched-key != format('nvim-arborist-{0}', steps.caches.outputs.nvim-arborist)
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ${{ env.BUILD_CACHE }}/nvim-arborist
           key: nvim-arborist-${{ steps.caches.outputs.nvim-arborist }}
@@ -197,7 +197,7 @@ jobs:
           du -sh "$OUT"/medium/* "$OUT"/split/*
 
       - name: Upload the medium
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medium
           path: ${{ env.OUT }}/medium/
@@ -205,7 +205,7 @@ jobs:
           compression-level: 0
 
       - name: Upload the split artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: split-artifacts
           path: ${{ env.OUT }}/split/
@@ -231,13 +231,13 @@ jobs:
           pacman -Syu --noconfirm --needed
           git python uv qemu-desktop edk2-ovmf swtpm virt-firmware zstd imagemagick gnupg e2fsprogs
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # The checkout belongs to the runner's user, not the container's root.
       - name: Trust the checkout
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: medium
           path: /tmp/medium
@@ -257,7 +257,7 @@ jobs:
       # The home's first password, the GPG key the image's store is encrypted
       # to, and the canary in it.
       - name: Restore the CI identity
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ${{ env.IDENTITY }}
           key: ci-identity-v2
@@ -275,7 +275,7 @@ jobs:
 
       - name: Keep the VM logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: vm-logs
           retention-days: 7
@@ -304,12 +304,12 @@ jobs:
           git python uv qemu-desktop edk2-ovmf swtpm virt-firmware zstd imagemagick gnupg
           virtiofsd sbsigntools
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Trust the checkout
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: medium
           path: /tmp/medium
@@ -327,7 +327,7 @@ jobs:
       # The Secure Boot key the native build signs with, and the home's first
       # password, which logs in to the live system and answers its sudo.
       - name: Restore the CI identity
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ${{ env.IDENTITY }}
           key: ci-identity-v2
@@ -355,7 +355,7 @@ jobs:
 
       - name: Keep the logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: native-build-logs
           retention-days: 7
@@ -392,13 +392,13 @@ jobs:
           git python uv qemu-desktop edk2-ovmf swtpm virt-firmware virtiofsd
           zstd imagemagick gnupg jq github-cli
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Trust the checkout
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Restore the CI identity
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ${{ env.IDENTITY }}
           key: ci-identity-v2
@@ -441,7 +441,7 @@ jobs:
       # Shared into the VM, laid out where update-system --no-build looks.
       - name: Download this run's split artifacts
         if: env.ARCH_ANSIBLE_CI_UPDATE_SKIP == ''
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: split-artifacts
           path: ${{ env.SHARE }}/mkosi/images/image
@@ -453,7 +453,7 @@ jobs:
 
       - name: Keep the VM logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ab-update-logs
           retention-days: 7
