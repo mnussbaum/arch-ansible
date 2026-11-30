@@ -6,6 +6,7 @@
 /mkosi.key
 /mkosi.crt
 /mkosi/mkosi.version
+/ansible/group_vars/all/syncthing_device_ids.json
 .ansible/
 /dr-out/
 /.venv/

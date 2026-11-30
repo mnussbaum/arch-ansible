@@ -2,8 +2,8 @@
 
 Its layout is the one `bin/build-image --container --secrets` reads, the same
 set dr-unlock decrypts from pass with the YubiKey: a Secure Boot keypair, the
-home recovery secret and a password store, plus the GPG key the store is
-encrypted to. Nothing here is trusted outside CI: only CI VMs enroll the
+home recovery secret, the Syncthing device seed and a password store, plus the
+GPG key the store is encrypted to. Nothing here is trusted outside CI: only CI VMs enroll the
 certificate, and the store holds only test entries.
 """
 
@@ -20,6 +20,9 @@ GPG_UID = "arch-ansible CI (throwaway) <ci@invalid>"
 CANARY_ENTRY = "ci/canary"
 # Where restic-backup and its pass-credential socket look up the repo password.
 RESTIC_PASSWORD_ENTRY = "restic_backup_password"
+# Where first login looks up the seed it derives the device's Syncthing key from.
+SYNCTHING_SEED_ENTRY = "syncthing/device-seed"
+SYNCTHING_SEED_FILE = "syncthing-device-seed"
 MANIFEST = "manifest.json"
 
 
@@ -49,9 +52,11 @@ def ensure_identity(path):
     make_secureboot_keypair(path)
     fingerprint = make_gpg_key(path / "gnupg")
     canary = secrets.token_hex(16)
-    make_password_store(path, fingerprint, canary)
+    syncthing_seed = secrets.token_urlsafe(48)
+    make_password_store(path, fingerprint, canary, syncthing_seed)
     stop_gpg_agent(path / "gnupg")
     write_secret(path / "home-recovery-key", secrets.token_urlsafe(24))
+    write_secret(path / SYNCTHING_SEED_FILE, syncthing_seed)
     manifest = Manifest(
         secureboot_cert_sha256=hashlib.sha256(
             (path / "secureboot.crt").read_bytes()
@@ -170,16 +175,17 @@ def pass_env(path):
     )
 
 
-def make_password_store(path, fingerprint, canary):
+def make_password_store(path, fingerprint, canary, syncthing_seed):
     """A git password store, which first login needs to clone it, holding the
-    canary that CI reads back to check pass works and the password of the
-    restic repo CI backs up to."""
+    canary that CI reads back to check pass works, the password of the restic
+    repo CI backs up to and the Syncthing device seed."""
     env = pass_env(path)
     for args, stdin in (
         (["init", fingerprint], None),
         (["git", "init"], None),
         (["insert", "--multiline", CANARY_ENTRY], canary),
         (["insert", "--multiline", RESTIC_PASSWORD_ENTRY], secrets.token_urlsafe(24)),
+        (["insert", "--multiline", SYNCTHING_SEED_ENTRY], syncthing_seed),
     ):
         subprocess.run(
             ["pass", *args],

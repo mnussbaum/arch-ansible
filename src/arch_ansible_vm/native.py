@@ -16,7 +16,12 @@ SHARED_SECRETS = "secrets"
 BUILD_LOG = "native-build.log"
 OUTPUT = "output"
 # The files ARCH_ANSIBLE_SECRETS_DIR holds, from the CI identity.
-SECRET_FILES = ("secureboot.key", "secureboot.crt", "home-recovery-key")
+SECRET_FILES = (
+    "secureboot.key",
+    "secureboot.crt",
+    "home-recovery-key",
+    "syncthing-device-seed",
+)
 
 # Where bin/build-image puts its caches and output on a live medium.
 SCRATCH = "/run/arch-scratch"

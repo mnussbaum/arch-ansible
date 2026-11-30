@@ -54,8 +54,9 @@ container_build_usage() {
   echo "  --password-store-url  Clone it from here (default: GitLab over SSH via the YubiKey;" >&2
   echo "                        with --ephemeral-key, no password-store unless given)." >&2
   echo "  --secrets             Use these build secrets instead of decrypting them with the" >&2
-  echo "                        YubiKey: secureboot.key, secureboot.crt, home-recovery-key and" >&2
-  echo "                        password-store/, as dr-unlock writes them (e.g. bin/ci identity)." >&2
+  echo "                        YubiKey: secureboot.key, secureboot.crt, home-recovery-key," >&2
+  echo "                        syncthing-device-seed and password-store/, as dr-unlock writes" >&2
+  echo "                        them (e.g. bin/ci identity)." >&2
   echo "  --out                 Where the image lands, replacing older ones there" >&2
   echo "                        (default: dr-out/ in the checkout)." >&2
   echo "  --split-artifacts     Also copy the split usr, verity and UKI artifacts that" >&2

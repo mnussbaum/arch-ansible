@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fetch the password-store and decrypt what an image build needs from it with a
 # YubiKey, into a directory bin/build-image reads via ARCH_ANSIBLE_SECRETS_DIR:
-# secureboot.key, secureboot.crt and home-recovery-key.
+# secureboot.key, secureboot.crt, home-recovery-key and syncthing-device-seed.
 #
 # Runs on the Linux or macOS host for bin/build-image --container, since macOS
 # containers can't reach USB devices, so it sticks to tools common to both: gpg,
@@ -99,3 +99,4 @@ echo "==> Decrypting the build secrets (asks for the YubiKey PIN)" >&2
 decrypt arch_ansible/secureboot-key secureboot.key
 decrypt arch_ansible/secureboot-cert secureboot.crt
 decrypt "linux_users/$user/recovery-key" home-recovery-key
+decrypt syncthing/device-seed syncthing-device-seed

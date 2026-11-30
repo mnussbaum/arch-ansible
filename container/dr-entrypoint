@@ -6,7 +6,8 @@
 #
 # DR_MODE picks where the secrets come from:
 #   provided   /host-secrets, decrypted on the host by dr-unlock
-#   ephemeral  a throwaway Secure Boot key, kept in the cache volume; no YubiKey
+#   ephemeral  a throwaway Secure Boot key and Syncthing seed, kept in the cache
+#              volume; no YubiKey
 #
 # DR_SPLIT_ARTIFACTS=1 also copies the split usr/verity/UKI artifacts to /out.
 #
@@ -39,7 +40,7 @@ if [[ $EUID -eq 0 ]]; then
   install -d -o builder -g builder "$(dirname "$(dirname "$store")")" "$(dirname "$store")"
   if [[ $DR_MODE == provided ]]; then
     cp /host-secrets/secureboot.key /host-secrets/secureboot.crt \
-      /host-secrets/home-recovery-key "$secrets/"
+      /host-secrets/home-recovery-key /host-secrets/syncthing-device-seed "$secrets/"
     cp -R /host-secrets/password-store "$store"
   elif [[ -d /host-password-store ]]; then
     cp -R /host-password-store "$store"
@@ -80,7 +81,12 @@ case $DR_MODE in
         -subj "/CN=arch-ansible disaster-recovery (throwaway)" \
         -keyout "$keys/secureboot.key" -out "$keys/secureboot.crt" 2>/dev/null
     fi
-    cp "$keys/secureboot.key" "$keys/secureboot.crt" "$secrets/"
+    # Without the real seed, the image's Syncthing peers have IDs no real
+    # device has, so it syncs with nothing until rebuilt with the YubiKey.
+    if [[ ! -f $keys/syncthing-device-seed ]]; then
+      (umask 077; openssl rand -base64 48 | tr -d '\n' > "$keys/syncthing-device-seed")
+    fi
+    cp "$keys/secureboot.key" "$keys/secureboot.crt" "$keys/syncthing-device-seed" "$secrets/"
 
     # The first password of the new homed home; not the one in pass, which
     # needs the YubiKey this mode does without.

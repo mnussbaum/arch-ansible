@@ -55,7 +55,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.IDENTITY }}
-          key: ci-identity-v2
+          key: ci-identity-v3
 
       - name: Create the CI identity
         if: steps.identity.outputs.cache-hit != 'true'
@@ -68,7 +68,7 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: ${{ env.IDENTITY }}
-          key: ci-identity-v2
+          key: ci-identity-v3
 
       - name: Restore the AUR repo
         id: aur-repo
@@ -260,7 +260,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.IDENTITY }}
-          key: ci-identity-v2
+          key: ci-identity-v3
           fail-on-cache-miss: true
 
       # The cache stores the path relative to the workspace, which this
@@ -330,7 +330,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.IDENTITY }}
-          key: ci-identity-v2
+          key: ci-identity-v3
           fail-on-cache-miss: true
 
       - name: Build natively on the live system
@@ -401,7 +401,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.IDENTITY }}
-          key: ci-identity-v2
+          key: ci-identity-v3
           fail-on-cache-miss: true
 
       # The newest successful image run on main other than this one, if its

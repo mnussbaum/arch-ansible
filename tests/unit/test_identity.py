@@ -89,6 +89,46 @@ def test_the_home_recovery_key_is_set(identity):
     assert (path / "home-recovery-key").stat().st_mode & 0o777 == 0o600
 
 
+def test_the_syncthing_seed_is_a_private_single_line_secret(identity):
+    path, _ = identity
+    seed = path / "syncthing-device-seed"
+
+    assert seed.stat().st_mode & 0o777 == 0o600
+    assert len(seed.read_text().strip()) >= 32
+    assert "\n" not in seed.read_text().strip()
+
+
+def test_the_store_holds_the_same_syncthing_seed(identity, tmp_path):
+    path, manifest = identity
+    fresh_home = tmp_path / "gnupg"
+    fresh_home.mkdir(mode=0o700)
+    secret_key = run(
+        ["gpg", "--batch", "--armor", "--export-secret-keys", manifest.gpg_fingerprint],
+        GNUPGHOME=str(path / "gnupg"),
+    )
+    subprocess.run(
+        ["gpg", "--batch", "--import"],
+        input=secret_key,
+        check=True,
+        capture_output=True,
+        text=True,
+        env=dict(os.environ, GNUPGHOME=str(fresh_home)),
+    )
+
+    seed = run(
+        ["pass", "show", "syncthing/device-seed"],
+        GNUPGHOME=str(fresh_home),
+        PASSWORD_STORE_DIR=str(path / "password-store"),
+    )
+
+    subprocess.run(
+        ["gpgconf", "--kill", "all"],
+        check=False,
+        env=dict(os.environ, GNUPGHOME=str(fresh_home)),
+    )
+    assert seed.strip() == (path / "syncthing-device-seed").read_text().strip()
+
+
 def test_running_again_keeps_the_existing_identity(identity, tmp_path):
     path, manifest = identity
     copy = tmp_path / "ci"

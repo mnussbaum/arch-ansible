@@ -161,6 +161,9 @@ trap 'exit 143' TERM
 trap 'exit 129' HUP
 materialize_secureboot_keypair
 
+source bin/_syncthing_common.sh
+materialize_syncthing_device_ids
+
 source bin/_credstore_common.sh
 
 output_dir="$ARCH_ANSIBLE_OUTPUT_DIR"
