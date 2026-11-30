@@ -1,11 +1,25 @@
 [Unit]
 Description=Restic backup
 Wants=network.target
+# Every credential comes from a pass-credential socket; Requires= starts the
+# sockets, so the host-specific ones need no preset line. The template turns
+# "-" in the instance back into "/", so this breaks on a hostname with "-".
 Requires=pass-credential@restic_backup_password.socket
+Requires=pass-credential@host_secrets-%H-restic_backblaze_key_id.socket
+Requires=pass-credential@host_secrets-%H-restic_backblaze_key.socket
 After=network.target pass-credential@restic_backup_password.socket
+After=pass-credential@host_secrets-%H-restic_backblaze_key_id.socket
+After=pass-credential@host_secrets-%H-restic_backblaze_key.socket
 ConditionPathIsMountPoint=/home/%u
+# A missed PIN prompt or a network blip retries hourly, a few times a day.
+StartLimitIntervalSec=1d
+StartLimitBurst=4
 
 [Service]
 Type=oneshot
 LoadCredential=restic_backup_password:%t/pass-credential-restic_backup_password.socket
+LoadCredential=restic_backblaze_key_id:%t/pass-credential-host_secrets-%H-restic_backblaze_key_id.socket
+LoadCredential=restic_backblaze_key:%t/pass-credential-host_secrets-%H-restic_backblaze_key.socket
 ExecStart=/usr/bin/restic-backup backup
+Restart=on-failure
+RestartSec=1h

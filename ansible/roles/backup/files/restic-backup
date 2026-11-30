@@ -64,11 +64,22 @@ def home_dir(username: str) -> pathlib.Path:
 
 
 def credential(name: str) -> str:
+    # Under systemd every credential comes from a pass-credential socket,
+    # which leaves an empty file when it can't decrypt. Running pass from the
+    # service instead would only hide that failure behind a second prompt.
     creds_dir = os.environ.get("CREDENTIALS_DIRECTORY")
     if creds_dir:
         path = pathlib.Path(creds_dir) / name
-        if path.exists():
-            return path.read_text().rstrip("\n")
+        value = path.read_text().rstrip("\n") if path.exists() else ""
+        if not value:
+            sys.exit(
+                f"Credential {name} is missing or empty: the pass credential "
+                "server couldn't decrypt it (wrong PIN, cancelled prompt or no "
+                "YubiKey). See: journalctl --user -u 'pass-credential@*'"
+            )
+
+        return value
+
     pass_paths = {
         "restic_backblaze_key": f"host_secrets/{hostname()}/restic_backblaze_key",
         "restic_backblaze_key_id": f"host_secrets/{hostname()}/restic_backblaze_key_id",
