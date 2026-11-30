@@ -4,7 +4,13 @@
 local langs = require("tree_sitter_plugins")
 
 -- No startup or on-demand installs of its own: this script installs the list.
-require("arborist").setup({ install_popular = false, automatic_install = false, ensure_installed = {} })
+-- Native parsers only; tree-sitter.lua says why.
+require("arborist").setup({
+	install_popular = false,
+	automatic_install = false,
+	ensure_installed = {},
+	prefer_wasm = false,
+})
 
 local function built(lang)
 	local ok, loaded = pcall(vim.treesitter.language.add, lang)

@@ -7,6 +7,9 @@ require("arborist").setup({
 	-- the whole startup set; anything else still installs when a file needs it.
 	ensure_installed = require("tree_sitter_plugins"),
 	install_popular = false,
+	-- Arch's neovim is built without wasmtime, so it can't load WASM parsers.
+	-- Building them first only to discard them makes every install slow.
+	prefer_wasm = false,
 	ignore = { "startify" },
 	-- markdown.lua sets its own list-aware indentexpr
 	disable = { indent = { "markdown" } },
