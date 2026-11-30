@@ -68,7 +68,13 @@ def test_nvim_attaches_language_servers(session):
 
 
 def test_nvim_quotes_an_unquoted_variable_on_save(session):
-    assert 'echo "$1"' in session.nvim.fixed_script
+    nvim = session.nvim
+
+    assert 'echo "$1"' in nvim.fixed_script, (
+        f"the save took {nvim.save_ms}ms\n"
+        f"notifications:\n" + "\n".join(nvim.notifications) + "\n"
+        f"conform log:\n{nvim.conform_log}"
+    )
 
 
 def test_the_home_password_no_longer_logs_in(relogin):
