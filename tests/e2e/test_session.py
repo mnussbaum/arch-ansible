@@ -67,6 +67,16 @@ def test_nvim_attaches_language_servers(session):
     assert "pyright" in clients["python"]
 
 
+def test_nvim_starts_with_every_parser_already_built(session):
+    building = [
+        n
+        for n in session.nvim.notifications
+        if "Installing" in n or "No parser for language" in n
+    ]
+
+    assert building == [], "\n".join(session.nvim.notifications)
+
+
 def test_nvim_quotes_an_unquoted_variable_on_save(session):
     assert 'echo "$1"' in session.nvim.fixed_script
 

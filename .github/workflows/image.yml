@@ -86,6 +86,24 @@ jobs:
           key: pacman-pkg-
           restore-keys: pacman-pkg-
 
+      # neovim's plugins and built tree-sitter parsers, and the grammar clones
+      # the parsers are built from.
+      - name: Restore the neovim plugins and parsers
+        id: nvim-site
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.BUILD_CACHE }}/nvim-site
+          key: nvim-site-
+          restore-keys: nvim-site-
+
+      - name: Restore the tree-sitter grammars
+        id: nvim-arborist
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.BUILD_CACHE }}/nvim-arborist
+          key: nvim-arborist-
+          restore-keys: nvim-arborist-
+
       # The build's caches live in the container's named volume, as builder
       # (uid 1000); bin/build-image --container uses rootful podman here.
       - name: Seed the build volume
@@ -93,16 +111,16 @@ jobs:
         run: |
           sudo podman volume create arch-ansible-dr-cache >/dev/null
           volume=$(sudo podman volume inspect --format '{{.Mountpoint}}' arch-ansible-dr-cache)
-          sudo mkdir -p "$volume/aur-repo" "$volume/mkosi/pacman-pkg"
-          if [[ -d $BUILD_CACHE/aur-repo ]]; then
-            sudo rsync -a "$BUILD_CACHE/aur-repo/" "$volume/aur-repo/"
-          fi
-          if [[ -d $BUILD_CACHE/pacman-pkg ]]; then
-            sudo rsync -a "$BUILD_CACHE/pacman-pkg/" "$volume/mkosi/pacman-pkg/"
-          fi
+          # Each cache, and where the build keeps it in the volume.
+          for pair in aur-repo:aur-repo pacman-pkg:mkosi/pacman-pkg nvim-site:nvim/site nvim-arborist:nvim/arborist; do
+            sudo mkdir -p "$volume/${pair#*:}"
+            if [[ -d $BUILD_CACHE/${pair%%:*} ]]; then
+              sudo rsync -a "$BUILD_CACHE/${pair%%:*}/" "$volume/${pair#*:}/"
+            fi
+          done
           sudo chown -R 1000:1000 "$volume"
           echo "VOLUME=$volume" >> "$GITHUB_ENV"
-          sudo du -sh "$volume/aur-repo" "$volume/mkosi/pacman-pkg"
+          sudo du -sh "$volume/aur-repo" "$volume/mkosi/pacman-pkg" "$volume/nvim/site" "$volume/nvim/arborist"
 
       - name: Build
         run: |
@@ -119,11 +137,12 @@ jobs:
         id: caches
         if: always() && steps.seed.outcome == 'success'
         run: |
-          sudo mkdir -p "$BUILD_CACHE/aur-repo" "$BUILD_CACHE/pacman-pkg"
-          sudo rsync -a --delete "$VOLUME/aur-repo/" "$BUILD_CACHE/aur-repo/"
-          sudo rsync -a --delete "$VOLUME/mkosi/pacman-pkg/" "$BUILD_CACHE/pacman-pkg/"
+          for pair in aur-repo:aur-repo pacman-pkg:mkosi/pacman-pkg nvim-site:nvim/site nvim-arborist:nvim/arborist; do
+            sudo mkdir -p "$BUILD_CACHE/${pair%%:*}" "$VOLUME/${pair#*:}"
+            sudo rsync -a --delete "$VOLUME/${pair#*:}/" "$BUILD_CACHE/${pair%%:*}/"
+          done
           sudo chown -R "$USER" "$BUILD_CACHE"
-          for name in aur-repo pacman-pkg; do
+          for name in aur-repo pacman-pkg nvim-site nvim-arborist; do
             digest=$(cd "$BUILD_CACHE/$name" && find . -type f -printf '%p %s\n' | sort | sha256sum | cut -c1-16)
             echo "$name=$digest" >> "$GITHUB_OUTPUT"
           done
@@ -145,6 +164,24 @@ jobs:
         with:
           path: ${{ env.BUILD_CACHE }}/pacman-pkg
           key: pacman-pkg-${{ steps.caches.outputs.pacman-pkg }}
+
+      - name: Save the neovim plugins and parsers
+        if: >-
+          always() && steps.caches.outcome == 'success' && github.ref == 'refs/heads/main'
+          && steps.nvim-site.outputs.cache-matched-key != format('nvim-site-{0}', steps.caches.outputs.nvim-site)
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.BUILD_CACHE }}/nvim-site
+          key: nvim-site-${{ steps.caches.outputs.nvim-site }}
+
+      - name: Save the tree-sitter grammars
+        if: >-
+          always() && steps.caches.outcome == 'success' && github.ref == 'refs/heads/main'
+          && steps.nvim-arborist.outputs.cache-matched-key != format('nvim-arborist-{0}', steps.caches.outputs.nvim-arborist)
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.BUILD_CACHE }}/nvim-arborist
+          key: nvim-arborist-${{ steps.caches.outputs.nvim-arborist }}
 
       # The medium travels compressed with the identity's certificate, which
       # the test VMs enroll and the A/B update compares against.
