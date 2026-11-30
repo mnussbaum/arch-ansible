@@ -94,6 +94,7 @@
       - name: rust_analyzer
       - name: buf_ls
       - name: beancount
+      - name: systemd_lsp
     language_formatters:
       go:
         - goimports
