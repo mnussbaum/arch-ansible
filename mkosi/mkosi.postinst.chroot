@@ -46,6 +46,10 @@ rm -rf /root/.cargo/registry/src
 mkdir -p /root/.cache/sccache
 rsync -a --ignore-existing /work/src/sccache-cache/ /root/.cache/sccache/ 2>/dev/null || true
 
+# And for the tree-sitter grammar clones the neovim role builds parsers from.
+mkdir -p /root/.cache/arborist
+rsync -a --ignore-existing /work/src/nvim-arborist/ /root/.cache/arborist/ 2>/dev/null || true
+
 caching="${CACHING:-available}"
 
 # Refresh the pinned GitHub/GitLab SSH host keys from their published sources.

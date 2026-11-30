@@ -173,7 +173,7 @@ output_dir="$ARCH_ANSIBLE_OUTPUT_DIR"
 # ${ARCH_ANSIBLE_CACHE} (bin/_cache_common.sh).
 mkdir -p "$ARCH_ANSIBLE_CACHE/mkosi/pacman-pkg/cache/pacman/pkg" "$output_dir" \
   "$ARCH_ANSIBLE_CACHE/aur-repo" \
-  "$ARCH_ANSIBLE_CACHE/nvim/site" \
+  "$ARCH_ANSIBLE_CACHE/nvim/site" "$ARCH_ANSIBLE_CACHE/nvim/arborist" \
   "$ARCH_ANSIBLE_CACHE/cargo/registry" "$ARCH_ANSIBLE_CACHE/sccache" \
   "$ARCH_ANSIBLE_CACHE/rustup"
 
@@ -238,6 +238,7 @@ echo "$ARCH_ANSIBLE_ORGANIZATIONS" > "$output_dir/image_$(cat mkosi/mkosi.versio
 cwb="$output_dir/cache-writeback"
 if [[ -d "$cwb" ]]; then
   [[ -d "$cwb/nvim-site" ]]      && rsync -a "$cwb/nvim-site/"      "$ARCH_ANSIBLE_CACHE/nvim/site/"
+  [[ -d "$cwb/nvim-arborist" ]]  && rsync -a "$cwb/nvim-arborist/"  "$ARCH_ANSIBLE_CACHE/nvim/arborist/"
   [[ -d "$cwb/cargo-registry" ]] && rsync -a "$cwb/cargo-registry/" "$ARCH_ANSIBLE_CACHE/cargo/registry/"
   [[ -d "$cwb/sccache" ]]        && rsync -a "$cwb/sccache/"        "$ARCH_ANSIBLE_CACHE/sccache/"
   rm -rf "$cwb"
