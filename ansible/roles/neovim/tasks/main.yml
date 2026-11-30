@@ -56,7 +56,6 @@
       - diff
       - dockerfile
       - git_rebase
-      - gitcommit
       - gitignore
       - go
       - gomod

@@ -42,7 +42,9 @@ vim.api.nvim_create_autocmd("PackChanged", {
 	end,
 })
 
-vim.pack.add(pack_specs)
+-- The list is this repo's own, so a plugin added to it installs without asking:
+-- homes keep their plugins, so each one added later installs at a home's next start.
+vim.pack.add(pack_specs, { confirm = false })
 
 -- Add commands as described in https://github.com/neovim/neovim/issues/34764
 

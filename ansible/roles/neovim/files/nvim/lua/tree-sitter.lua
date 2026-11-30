@@ -10,7 +10,9 @@ require("arborist").setup({
 	-- Arch's neovim is built without wasmtime, so it can't load WASM parsers.
 	-- Building them first only to discard them makes every install slow.
 	prefer_wasm = false,
-	ignore = { "startify" },
+	-- No tree-sitter grammar exists for systemd units; vim-systemd-syntax
+	-- highlights them, so stop asking arborist for a parser every session.
+	ignore = { "startify", "systemd" },
 	-- markdown.lua sets its own list-aware indentexpr
 	disable = { indent = { "markdown" } },
 })
