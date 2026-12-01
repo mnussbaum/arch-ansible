@@ -1,0 +1,16 @@
+# beets keeps the music library in ~/Music; its database lives outside the
+# folder. `beet import <folder>` moves new music in, filed by the files' own
+# tags (no MusicBrainz lookups); `beet ls <query>` searches the library.
+directory: ~/Music
+library: ~/.local/share/beets/library.db
+
+import:
+  copy: false
+  move: true
+  write: true
+  autotag: false
+
+paths:
+  default: $albumartist/%if{$year,$year - }$album%aunique{}/$track $title
+  comp: Various Artists/%if{$year,$year - }$album%aunique{}/$track $title
+  singleton: Non-Album/$artist/$title

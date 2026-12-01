@@ -114,6 +114,26 @@
     src: mpv.conf
     dest: /etc/xdg/mpv/mpv.conf
 
+# beets only reads its config from the home, so ship it in /usr and link it
+# in at every login (systemd-tmpfiles --user); homes then track the image.
+- name: Create beets config dir
+  file:
+    path: /usr/share/arch-ansible-home/beets
+    state: directory
+
+- name: Install beets config
+  copy:
+    src: beets-config.yaml
+    dest: /usr/share/arch-ansible-home/beets/config.yaml
+    mode: "0644"
+
+- name: Link beets config into homes
+  copy:
+    content: |
+      L+ %h/.config/beets/config.yaml - - - - /usr/share/arch-ansible-home/beets/config.yaml
+    dest: /usr/share/user-tmpfiles.d/arch-ansible-media.conf
+    mode: "0644"
+
 - name: Install systemd user preset
   copy:
     src: 80-media.preset
