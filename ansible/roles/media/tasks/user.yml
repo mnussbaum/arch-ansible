@@ -1,0 +1,60 @@
+# vim:ft=yaml.ansible:
+---
+# Calibre's library lives in ~/Documents/calibre, where Syncthing and the
+# backup carry it. Calibre writes global.py.json, so library_path is set in
+# place rather than linked; a path someone chose is left alone.
+#
+# Migration: homes made before the library moved still have it in
+# ~/Calibre Library. Remove the move tasks once every machine has run them
+# (docs/todo.md).
+- name: Find an old Calibre library
+  stat:
+    path: "{{ ansible_env.HOME }}/Calibre Library"
+  register: calibre_old_library
+
+- name: Find the Calibre library
+  stat:
+    path: "{{ ansible_env.HOME }}/Documents/calibre"
+  register: calibre_library
+
+- name: Create Documents
+  file:
+    path: "{{ ansible_env.HOME }}/Documents"
+    state: directory
+  when: calibre_old_library.stat.exists and not calibre_library.stat.exists
+
+- name: Move the old Calibre library into Documents
+  command:
+    argv:
+      - mv
+      - --no-clobber
+      - "{{ ansible_env.HOME }}/Calibre Library"
+      - "{{ ansible_env.HOME }}/Documents/calibre"
+    creates: "{{ ansible_env.HOME }}/Documents/calibre"
+  when: calibre_old_library.stat.exists and not calibre_library.stat.exists
+
+- name: Note an old Calibre library left beside the new one
+  debug:
+    msg: Both ~/Calibre Library and ~/Documents/calibre exist; merge them by hand.
+  when: calibre_old_library.stat.exists and calibre_library.stat.exists
+
+- name: Create the Calibre config dir
+  file:
+    path: "{{ ansible_env.HOME }}/.config/calibre"
+    state: directory
+
+- name: Read Calibre's global settings
+  slurp:
+    src: "{{ ansible_env.HOME }}/.config/calibre/global.py.json"
+  register: calibre_settings_file
+  failed_when: false
+
+- name: Point Calibre at the library in Documents
+  vars:
+    calibre_settings: "{{ (calibre_settings_file.content | b64decode | from_json) if calibre_settings_file.content is defined else {} }}"
+    calibre_library_path: "{{ ansible_env.HOME }}/Documents/calibre"
+  copy:
+    content: "{{ calibre_settings | combine({'library_path': calibre_library_path}) | to_nice_json(indent=2) }}\n"
+    dest: "{{ ansible_env.HOME }}/.config/calibre/global.py.json"
+    mode: "0644"
+  when: calibre_settings.library_path | default('') in ['', ansible_env.HOME + '/Calibre Library']

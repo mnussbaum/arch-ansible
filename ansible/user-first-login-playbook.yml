@@ -44,6 +44,9 @@
     - import_role:
         name: firefox
         tasks_from: user
+    - import_role:
+        name: media
+        tasks_from: user
     - name: Record the playbook digest this home was provisioned for
       shell: grep '^ARCH_ANSIBLE_USER_PLAYBOOK_DIGEST=' /usr/lib/os-release > ~/.config/user-first-login-done
       changed_when: true

@@ -10,6 +10,8 @@
 - Pull data from old laptops
 - Dispose of old laptops, phones and hard drives
 - Implement regular btrfs deduplication
+- Remove the Calibre library move from `ansible/roles/media/tasks/user.yml`
+  once every machine has run it (no `~/Calibre Library` left)
 
 ### Sync
 
