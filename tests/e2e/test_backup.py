@@ -1,4 +1,4 @@
-"""restic-backup.service backs the home up to a USB stick, and a
+"""restic-backup.service backs the home up to a USB stick and prunes it, and a
 fresh install restores it from there without touching local edits."""
 
 import pytest
@@ -24,6 +24,18 @@ def test_the_backup_skips_excluded_paths(backup):
         assert any(p.endswith(f"/{path}") for p in backup.seeded_paths), path
     assert not any("node_modules" in p for p in backup.seeded_paths)
     assert not any(p.endswith(f"/{EXCLUDED}") for p in backup.seeded_paths)
+
+
+def test_later_backups_prune_and_check_the_repo(backup):
+    assert backup.later_results == ("success", "success")
+    # Retention keeps the day's newest snapshot and, until its daily slots
+    # fill, the oldest one, so the third backup's prune forgets the second.
+    first = backup.snapshots[0].id
+    second = backup.snapshots_after_second[-1].id
+    after_third = {s.id for s in backup.snapshots_after_third}
+    assert len(after_third) == 2
+    assert first in after_third
+    assert second not in after_third
 
 
 def test_a_fresh_install_restores_the_seeded_files(backup, restore):

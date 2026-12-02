@@ -2,7 +2,8 @@
 """Backup/restore wrapper around restic for a homed user's btrfs home.
 
 Subcommands:
-    backup     Snapshot home (btrfs ro snapshot), back up included paths.
+    backup     Snapshot home (btrfs ro snapshot), back up included paths,
+               then forget old snapshots, prune and check the repository.
     restore    Restore included paths in place from a snapshot, adding only
                missing files (or per --overwrite, or with --exact, matching
                it exactly).
@@ -35,6 +36,23 @@ SNAPSHOT_NAME = "restic-current"
 CONFIG_DIR = pathlib.Path("/etc/restic-backup")
 INCLUDES_FILE = CONFIG_DIR / "includes"
 EXCLUDES_FILE = CONFIG_DIR / "excludes"
+# How long to wait for another host's lock, such as its prune, before failing.
+RETRY_LOCK = ["--retry-lock", "30m"]
+# Grouped by host alone: the backed-up paths have changed over time, and
+# restic's default host-and-paths grouping would keep each old path set's
+# snapshots forever.
+RETENTION = [
+    "--group-by",
+    "host",
+    "--keep-daily",
+    "7",
+    "--keep-weekly",
+    "8",
+    "--keep-monthly",
+    "24",
+    "--keep-yearly",
+    "unlimited",
+]
 
 
 def hostname() -> str:
@@ -202,6 +220,17 @@ def resolve_targets(snap: pathlib.Path, includes: list[str]) -> list[pathlib.Pat
     return out
 
 
+def prune_and_check(env: dict) -> None:
+    subprocess.run(
+        ["restic", "forget", "--prune", *RETRY_LOCK, *RETENTION],
+        check=True,
+        env=env,
+    )
+    # Metadata only: catches missing or damaged packs and indexes without
+    # downloading the data.
+    subprocess.run(["restic", "check", *RETRY_LOCK], check=True, env=env)
+
+
 def cmd_backup(args: argparse.Namespace) -> None:
     notify("normal", "Backup starting", "You might be prompted for credentials")
     try:
@@ -211,27 +240,19 @@ def cmd_backup(args: argparse.Namespace) -> None:
 
         includes = args.directory or read_lines(INCLUDES_FILE)
 
-        with repo_env(args.device) as env, btrfs_snapshot(home) as snap:
-            targets = resolve_targets(snap, includes)
-            if not targets:
-                sys.exit("Nothing to back up: no included paths exist in the snapshot")
-            cmd = [
-                "restic",
-                "backup",
-                "--compression",
-                "max",
-                "--exclude-caches",
-                "--one-file-system",
-                "--cleanup-cache",
-                "--exclude-file",
-                str(EXCLUDES_FILE),
-                "--tag",
-                f"user={args.user}",
-                "--tag",
-                f"host={hostname()}",
-                *[str(t) for t in targets],
-            ]
-            subprocess.run(cmd, check=True, env=env)
+        with repo_env(args.device) as env:
+            with btrfs_snapshot(home) as snap:
+                targets = resolve_targets(snap, includes)
+                if not targets:
+                    sys.exit(
+                        "Nothing to back up: no included paths exist in the snapshot"
+                    )
+                back_up(env, args.user, targets)
+
+            # Retention keeps each day's newest snapshot, so pruning after a
+            # partial (--directory) backup would forget that day's full one.
+            if not args.directory:
+                prune_and_check(env)
     except BaseException:
         notify(
             "critical",
@@ -240,6 +261,27 @@ def cmd_backup(args: argparse.Namespace) -> None:
         )
         raise
     notify("normal", "Backup complete", "")
+
+
+def back_up(env: dict, user: str, targets: list[pathlib.Path]) -> None:
+    cmd = [
+        "restic",
+        "backup",
+        *RETRY_LOCK,
+        "--compression",
+        "max",
+        "--exclude-caches",
+        "--one-file-system",
+        "--cleanup-cache",
+        "--exclude-file",
+        str(EXCLUDES_FILE),
+        "--tag",
+        f"user={user}",
+        "--tag",
+        f"host={hostname()}",
+        *[str(t) for t in targets],
+    ]
+    subprocess.run(cmd, check=True, env=env)
 
 
 def snapshot_entry_type(env: dict, snapshot: str, path: pathlib.Path) -> str | None:

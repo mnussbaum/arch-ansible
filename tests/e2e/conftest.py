@@ -537,6 +537,10 @@ class BackupFacts:
     snapshots: tuple[Snapshot, ...]
     # The latest snapshot's paths under the seeded directories.
     seeded_paths: tuple[str, ...]
+    # Two more backups the same day, each followed by a prune.
+    later_results: tuple[str, str]
+    snapshots_after_second: tuple[Snapshot, ...]
+    snapshots_after_third: tuple[Snapshot, ...]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -558,7 +562,8 @@ def backup_stick():
 @pytest.fixture(scope="session")
 def backup(logged_in, log):
     """Plug a blank stick into the logged-in VM, seed files in the home and
-    back them up with restic-backup.service, pointed at the stick."""
+    back them up with restic-backup.service, pointed at the stick, then back up
+    twice more."""
     vm, user, _ = logged_in
     sh = vm.shell
     stick = backup_stick()
@@ -569,6 +574,13 @@ def backup(logged_in, log):
     seeded = seed_home(sh, user)
     result, journal = back_up_with_the_service(sh, user, device)
     _, host = sh.run("hostname", check=True)
+    first_snapshots = snapshots(sh, user, device)
+    first_seeded_paths = seeded_paths_in_snapshot(sh, user, mountpoint)
+
+    log("==> backing up twice more")
+    second_result, _ = back_up_with_the_service(sh, user, device)
+    snapshots_after_second = snapshots(sh, user, device)
+    third_result, _ = back_up_with_the_service(sh, user, device)
 
     return BackupFacts(
         user=user,
@@ -576,8 +588,11 @@ def backup(logged_in, log):
         seeded=seeded,
         service_result=result,
         service_journal=journal,
-        snapshots=snapshots(sh, user, device),
-        seeded_paths=seeded_paths_in_snapshot(sh, user, mountpoint),
+        snapshots=first_snapshots,
+        seeded_paths=first_seeded_paths,
+        later_results=(second_result, third_result),
+        snapshots_after_second=snapshots_after_second,
+        snapshots_after_third=snapshots(sh, user, device),
     )
 
 
