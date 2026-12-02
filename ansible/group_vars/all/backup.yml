@@ -1,0 +1,9 @@
+---
+# restic-backup's includes are every Syncthing folder (syncthing.yml) unless it
+# sets `backup: false`, plus these paths, which are backed up but not synced.
+# Home-relative. A path can't be in both: the build fails.
+backup_unsynced_paths:
+  # Synced through git remotes instead.
+  - Projects
+  # Until zsh history becomes a Syncthing folder (docs/plan-zsh-history-sync.md).
+  - .local/share/.zsh_history

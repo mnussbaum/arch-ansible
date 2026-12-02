@@ -1,0 +1,9 @@
+# Top-level paths under the user's home to back up, one per line. Generated from
+# the Syncthing folders (group_vars/all/syncthing.yml) and
+# backup_unsynced_paths (group_vars/all/backup.yml).
+{% for path in syncthing_folders | syncthing_backup_paths %}
+{{ path }}
+{% endfor %}
+{% for path in backup_unsynced_paths %}
+{{ path }}
+{% endfor %}

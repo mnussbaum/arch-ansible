@@ -88,6 +88,21 @@ def image_config(devices, folders, image_organizations, derived_ids):
     return {"folders": resolved_folders, "devices": resolved_devices}
 
 
+def backup_paths(folders):
+    """Home-relative paths of the folders restic backs up: every folder unless
+    it sets backup: false, minus those inside another backed-up folder."""
+    paths = [
+        folder["path"] for folder in folders.values() if folder.get("backup", True)
+    ]
+
+    return [
+        path for path in paths if not any(is_inside(path, other) for other in paths)
+    ]
+
+
 class FilterModule:
     def filters(self):
-        return {"syncthing_image_config": image_config}
+        return {
+            "syncthing_image_config": image_config,
+            "syncthing_backup_paths": backup_paths,
+        }

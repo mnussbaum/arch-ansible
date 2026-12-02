@@ -11,3 +11,5 @@
 **/target
 **/.next
 **/.nuxt
+# Syncthing's per-folder trash; restic's own history covers old versions.
+**/.stversions

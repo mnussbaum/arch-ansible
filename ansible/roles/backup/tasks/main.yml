@@ -6,10 +6,18 @@
     state: directory
     mode: '0755'
 
+- name: Check no path is both a backed-up folder and an unsynced path
+  assert:
+    that: (syncthing_folders | syncthing_backup_paths) | intersect(backup_unsynced_paths) | length == 0
+    fail_msg: >-
+      {{ (syncthing_folders | syncthing_backup_paths) | intersect(backup_unsynced_paths) }} are Syncthing
+      folders; remove them from backup_unsynced_paths (group_vars/all/backup.yml)
+
 - name: Install restic-backup includes
-  copy:
-    src: restic-backup.includes
+  template:
+    src: restic-backup.includes.j2
     dest: /etc/restic-backup/includes
+    mode: "0644"
 
 - name: Install restic-backup excludes
   copy:

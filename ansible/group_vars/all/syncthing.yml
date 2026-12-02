@@ -37,6 +37,8 @@ syncthing_devices:
 #   ignores            extra .stignore patterns
 #   keep_versions      days to keep deleted and replaced files (default 30;
 #                      0 keeps them forever)
+#   backup             false leaves it out of restic-backup (default true;
+#                      see group_vars/all/backup.yml)
 syncthing_folders:
   documents:
     path: Documents
