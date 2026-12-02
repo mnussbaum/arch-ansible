@@ -9,17 +9,17 @@
 # (docs/todo.md).
 - name: Find an old Calibre library
   stat:
-    path: "{{ ansible_env.HOME }}/Calibre Library"
+    path: "{{ ansible_facts['env']['HOME'] }}/Calibre Library"
   register: calibre_old_library
 
 - name: Find the Calibre library
   stat:
-    path: "{{ ansible_env.HOME }}/Documents/calibre"
+    path: "{{ ansible_facts['env']['HOME'] }}/Documents/calibre"
   register: calibre_library
 
 - name: Create Documents
   file:
-    path: "{{ ansible_env.HOME }}/Documents"
+    path: "{{ ansible_facts['env']['HOME'] }}/Documents"
     state: directory
   when: calibre_old_library.stat.exists and not calibre_library.stat.exists
 
@@ -28,9 +28,9 @@
     argv:
       - mv
       - --no-clobber
-      - "{{ ansible_env.HOME }}/Calibre Library"
-      - "{{ ansible_env.HOME }}/Documents/calibre"
-    creates: "{{ ansible_env.HOME }}/Documents/calibre"
+      - "{{ ansible_facts['env']['HOME'] }}/Calibre Library"
+      - "{{ ansible_facts['env']['HOME'] }}/Documents/calibre"
+    creates: "{{ ansible_facts['env']['HOME'] }}/Documents/calibre"
   when: calibre_old_library.stat.exists and not calibre_library.stat.exists
 
 - name: Note an old Calibre library left beside the new one
@@ -40,30 +40,30 @@
 
 - name: Create the Calibre config dir
   file:
-    path: "{{ ansible_env.HOME }}/.config/calibre"
+    path: "{{ ansible_facts['env']['HOME'] }}/.config/calibre"
     state: directory
 
 - name: Read Calibre's global settings
   slurp:
-    src: "{{ ansible_env.HOME }}/.config/calibre/global.py.json"
+    src: "{{ ansible_facts['env']['HOME'] }}/.config/calibre/global.py.json"
   register: calibre_settings_file
   failed_when: false
 
 - name: Point Calibre at the library in Documents
   vars:
     calibre_settings: "{{ (calibre_settings_file.content | b64decode | from_json) if calibre_settings_file.content is defined else {} }}"
-    calibre_library_path: "{{ ansible_env.HOME }}/Documents/calibre"
+    calibre_library_path: "{{ ansible_facts['env']['HOME'] }}/Documents/calibre"
   copy:
     content: "{{ calibre_settings | combine({'library_path': calibre_library_path}) | to_nice_json(indent=2) }}\n"
-    dest: "{{ ansible_env.HOME }}/.config/calibre/global.py.json"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.config/calibre/global.py.json"
     mode: "0644"
-  when: calibre_settings.library_path | default('') in ['', ansible_env.HOME + '/Calibre Library']
+  when: calibre_settings.library_path | default('') in ['', ansible_facts['env']['HOME'] + '/Calibre Library']
 
 # Calibre runs its welcome wizard whenever this flag is unset, even with
 # library_path set, and the wizard would offer to change the library.
 - name: Read Calibre's dynamic settings
   slurp:
-    src: "{{ ansible_env.HOME }}/.config/calibre/dynamic.pickle.json"
+    src: "{{ ansible_facts['env']['HOME'] }}/.config/calibre/dynamic.pickle.json"
   register: calibre_dynamic_file
   failed_when: false
 
@@ -72,6 +72,6 @@
     calibre_dynamic: "{{ (calibre_dynamic_file.content | b64decode | from_json) if calibre_dynamic_file.content is defined else {} }}"
   copy:
     content: "{{ calibre_dynamic | combine({'welcome_wizard_was_run': true}) | to_nice_json(indent=2) }}\n"
-    dest: "{{ ansible_env.HOME }}/.config/calibre/dynamic.pickle.json"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.config/calibre/dynamic.pickle.json"
     mode: "0644"
   when: not (calibre_dynamic.welcome_wizard_was_run | default(false))

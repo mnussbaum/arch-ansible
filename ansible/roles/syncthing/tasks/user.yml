@@ -7,14 +7,14 @@
   shell: |
     set -o errexit -o nounset -o pipefail
     pass show syncthing/device-seed \
-      | syncthing-identity write {{ ansible_hostname | quote }} "{{ ansible_env.HOME }}/.local/state/syncthing"
+      | syncthing-identity write {{ ansible_facts['hostname'] | quote }} "{{ ansible_facts['env']['HOME'] }}/.local/state/syncthing"
   args:
     executable: /bin/bash
   register: syncthing_identity
   changed_when: syncthing_identity.stdout == "changed"
   when:
-    - ansible_hostname in syncthing_devices
-    - not (syncthing_devices[ansible_hostname].phone | default(false))
+    - ansible_facts['hostname'] in syncthing_devices
+    - not (syncthing_devices[ansible_facts['hostname']].phone | default(false))
 
 - name: Restart Syncthing with its identity
   systemd_service:
