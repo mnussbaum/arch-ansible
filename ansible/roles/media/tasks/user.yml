@@ -58,3 +58,20 @@
     dest: "{{ ansible_env.HOME }}/.config/calibre/global.py.json"
     mode: "0644"
   when: calibre_settings.library_path | default('') in ['', ansible_env.HOME + '/Calibre Library']
+
+# Calibre runs its welcome wizard whenever this flag is unset, even with
+# library_path set, and the wizard would offer to change the library.
+- name: Read Calibre's dynamic settings
+  slurp:
+    src: "{{ ansible_env.HOME }}/.config/calibre/dynamic.pickle.json"
+  register: calibre_dynamic_file
+  failed_when: false
+
+- name: Mark Calibre's welcome wizard as done
+  vars:
+    calibre_dynamic: "{{ (calibre_dynamic_file.content | b64decode | from_json) if calibre_dynamic_file.content is defined else {} }}"
+  copy:
+    content: "{{ calibre_dynamic | combine({'welcome_wizard_was_run': true}) | to_nice_json(indent=2) }}\n"
+    dest: "{{ ansible_env.HOME }}/.config/calibre/dynamic.pickle.json"
+    mode: "0644"
+  when: not (calibre_dynamic.welcome_wizard_was_run | default(false))
