@@ -37,15 +37,17 @@ LUHN_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
 
 # Fixed, so the certificate bytes depend only on the key. 9999-12-31 is RFC
 # 5280's "no well-defined expiration".
-NOT_BEFORE = datetime.datetime(2026, 1, 1, tzinfo=datetime.timezone.utc)
-NOT_AFTER = datetime.datetime(9999, 12, 31, 23, 59, 59, tzinfo=datetime.timezone.utc)
+NOT_BEFORE = datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC)
+NOT_AFTER = datetime.datetime(9999, 12, 31, 23, 59, 59, tzinfo=datetime.UTC)
 
 # Matches the subject Syncthing gives its own generated certificates.
-NAME = x509.Name([
-    x509.NameAttribute(NameOID.ORGANIZATION_NAME, "Syncthing"),
-    x509.NameAttribute(NameOID.ORGANIZATIONAL_UNIT_NAME, "Automatically Generated"),
-    x509.NameAttribute(NameOID.COMMON_NAME, "syncthing"),
-])
+NAME = x509.Name(
+    [
+        x509.NameAttribute(NameOID.ORGANIZATION_NAME, "Syncthing"),
+        x509.NameAttribute(NameOID.ORGANIZATIONAL_UNIT_NAME, "Automatically Generated"),
+        x509.NameAttribute(NameOID.COMMON_NAME, "syncthing"),
+    ]
+)
 
 
 def read_seed() -> bytes:
@@ -101,10 +103,12 @@ def certificate(seed: bytes, hostname: str) -> x509.Certificate:
             critical=True,
         )
         .add_extension(
-            x509.ExtendedKeyUsage([
-                ExtendedKeyUsageOID.SERVER_AUTH,
-                ExtendedKeyUsageOID.CLIENT_AUTH,
-            ]),
+            x509.ExtendedKeyUsage(
+                [
+                    ExtendedKeyUsageOID.SERVER_AUTH,
+                    ExtendedKeyUsageOID.CLIENT_AUTH,
+                ]
+            ),
             critical=False,
         )
         .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
@@ -135,10 +139,10 @@ def device_id(cert: x509.Certificate) -> str:
     digest = hashlib.sha256(cert.public_bytes(serialization.Encoding.DER)).digest()
     encoded = base64.b32encode(digest).decode().rstrip("=")
 
-    chunks = [encoded[i:i + 13] for i in range(0, len(encoded), 13)]
+    chunks = [encoded[i : i + 13] for i in range(0, len(encoded), 13)]
     checked = "".join(chunk + luhn_check(chunk) for chunk in chunks)
 
-    return "-".join(checked[i:i + 7] for i in range(0, len(checked), 7))
+    return "-".join(checked[i : i + 7] for i in range(0, len(checked), 7))
 
 
 def write_if_changed(path: pathlib.Path, content: bytes, mode: int) -> bool:
