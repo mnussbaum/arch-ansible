@@ -88,6 +88,11 @@ fi
 # seeded, not the DB mkosi refreshed for its own install. 'available' keeps the
 # default behaviour (no resync; download only what the cache is missing).
 extra_args+=(--extra-vars "build_caching=$caching")
+
+# The Syncthing device IDs bin/_syncthing_common.sh derived. The build writes
+# them into the staged tree (/usr/share/arch-ansible), not into this checkout,
+# where they'd be gitignored anyway.
+extra_args+=(--extra-vars @/usr/share/arch-ansible/ansible/group_vars/all/syncthing_device_ids.json)
 if [[ "$caching" == off ]]; then
   # --disable-sandbox: this runs before Ansible templates the pacman.conf that
   # sets DisableSandbox, and the stock config's DownloadUser cannot be chowned to

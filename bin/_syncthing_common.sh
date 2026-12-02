@@ -5,8 +5,8 @@
 # (ansible/roles/syncthing/files/syncthing-identity), so every laptop's device
 # ID is known before it's installed. The build derives the IDs of every laptop
 # in ansible/group_vars/all/syncthing.yml into a vars file in the staged source
-# tree, which the postinst playbook reads and the image ships with the rest of
-# the tree. The IDs are public; the seed never enters the image.
+# tree; the image ships it with the rest of the tree, and the postinst passes it
+# to the playbook (which runs from the checkout) as extra vars. The IDs are public; the seed never enters the image.
 SYNCTHING_PASS_SEED="syncthing/device-seed"
 
 materialize_syncthing_device_ids() {
