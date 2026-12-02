@@ -31,7 +31,7 @@ Phones make their own keys in the app.
    into `<name>: { phone: true, id: <device ID> }`. Commit and push.
 2. Update the personal machines.
 3. In the app, add one laptop's device ID and accept the folders it offers:
-   `camera` send-only; `identity`, `notes` and `transfer` send-receive. The
+   `camera` send-only; `identity` and `transfer` send-receive. The
    app's own settings aren't managed from the repo.
 
 ## Removing a device

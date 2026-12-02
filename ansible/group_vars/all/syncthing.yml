@@ -42,13 +42,6 @@ syncthing_devices:
 syncthing_folders:
   documents:
     path: Documents
-  notes:
-    path: Documents/notes
-    phones: true
-    # Obsidian rewrites these on every click.
-    ignores:
-      - /.obsidian/workspace.json
-      - /.obsidian/workspace-mobile.json
   pictures:
     path: Pictures
   camera:
