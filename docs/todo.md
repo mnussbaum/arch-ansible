@@ -10,14 +10,8 @@
 - Pull data from old laptops
 - Dispose of old laptops, phones and hard drives
 - Implement regular btrfs deduplication
-- Remove the Calibre library move from `ansible/roles/media/tasks/user.yml`
-  once every machine has run it (no `~/Calibre Library` left)
-- Local contact storage
-- Local calendar storage
-
-### Sync
-
-- Organize the Sync directory
-- Move all photos into a photo management tool
-- Convert Pages and other proprietary document formats into plain text
-- Holistic data sync strategy
+- Local contact storage and an app on top
+- Local calendar storage and an app on top
+- Immich on top of images
+- Obsidian on top of docs
+- Make sure back up strategy still makes sense
