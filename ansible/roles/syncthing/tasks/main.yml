@@ -30,3 +30,78 @@
   copy:
     src: 80-syncthing.preset
     dest: /usr/lib/systemd/user-preset/80-syncthing.preset
+
+# The whole Syncthing config is built into the image from
+# group_vars/all/syncthing.yml; the drop-in installs it before every start.
+- name: Check the derived Syncthing device IDs
+  assert:
+    that: syncthing_device_ids is defined and syncthing_device_ids is mapping
+    fail_msg: syncthing_device_ids is missing; bin/build-image derives it (bin/_syncthing_common.sh)
+
+- name: Install syncthing-identity
+  copy:
+    src: syncthing-identity
+    dest: /usr/bin/syncthing-identity
+    mode: "0755"
+
+# The config version the shipped Syncthing writes, so it never migrates the
+# image's config on start.
+- name: Make a scratch Syncthing home
+  tempfile:
+    state: directory
+  register: syncthing_scratch
+
+- name: Generate a default Syncthing config
+  command: syncthing generate --home {{ syncthing_scratch.path }}
+  changed_when: false
+
+- name: Read the default config's version
+  command:
+    argv:
+      - python3
+      - -c
+      - import sys, xml.etree.ElementTree as ET; print(ET.parse(sys.argv[1]).getroot().get("version"))
+      - "{{ syncthing_scratch.path }}/config.xml"
+  register: syncthing_default_config
+  changed_when: false
+
+- name: Remove the scratch Syncthing home
+  file:
+    path: "{{ syncthing_scratch.path }}"
+    state: absent
+
+- name: Resolve this image's Syncthing folders and devices
+  set_fact:
+    syncthing_config_version: "{{ syncthing_default_config.stdout }}"
+    syncthing_image: >-
+      {{ syncthing_devices | syncthing_image_config(syncthing_folders, image_organizations,
+         syncthing_device_ids) }}
+
+- name: Create the Syncthing config dirs
+  file:
+    path: "{{ item }}"
+    state: directory
+  loop:
+    - /usr/share/syncthing
+    - /usr/share/syncthing/ignores
+
+- name: Install the Syncthing config
+  template:
+    src: config.xml.j2
+    dest: /usr/share/syncthing/config.xml
+    mode: "0644"
+
+- name: Install each folder's .stignore
+  copy:
+    content: "{{ (item.ignores | join('\n') + '\n') if item.ignores else '' }}"
+    dest: /usr/share/syncthing/ignores/{{ item.id }}
+    mode: "0644"
+  loop: "{{ syncthing_image.folders }}"
+  loop_control:
+    label: "{{ item.id }}"
+
+- name: Install the drop-in that applies the image's config
+  template:
+    src: 20-image-config.conf.j2
+    dest: /usr/lib/systemd/user/syncthing.service.d/20-image-config.conf
+    mode: "0644"

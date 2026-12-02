@@ -1,8 +1,8 @@
-#!/usr/bin/python
 """Resolve group_vars/all/syncthing.yml into one image's Syncthing config.
 
 An image's class comes from its organizations: none makes it personal, any
-makes it an organization device of those organizations. The result lists the
+makes it an organization device, which shares only the folders marked
+all_organizations and none of the user's other data. The result lists the
 folders that class gets, each with the IDs of every device that shares it, and
 the devices those IDs belong to.
 """
@@ -14,26 +14,14 @@ from ansible.errors import AnsibleFilterError
 DEFAULT_KEEP_VERSIONS = 30
 
 
-def all_folders(folders, organizations):
-    result = dict(folders)
-    for org in organizations:
-        result[f"career-{org}"] = {
-            "path": f"Documents/career/{org}",
-            "organization": org,
-        }
-
-    return result
-
-
 def device_gets(device, folder):
     if device.get("phone"):
         return bool(folder.get("phones"))
 
-    orgs = device.get("organizations") or []
-    if not orgs:
+    if not device.get("organizations"):
         return True
 
-    return bool(folder.get("all_organizations")) or folder.get("organization") in orgs
+    return bool(folder.get("all_organizations"))
 
 
 def device_id(name, device, derived_ids):
@@ -65,12 +53,11 @@ def ignores(folder_id, folders):
     return sorted(nested) + list(folders[folder_id].get("ignores", []))
 
 
-def image_config(devices, folders, organizations, image_organizations, derived_ids):
+def image_config(devices, folders, image_organizations, derived_ids):
     image = {"organizations": list(image_organizations)}
-    expanded = all_folders(folders, organizations)
     image_folders = {
         folder_id: folder
-        for folder_id, folder in expanded.items()
+        for folder_id, folder in folders.items()
         if device_gets(image, folder)
     }
 
@@ -78,23 +65,29 @@ def image_config(devices, folders, organizations, image_organizations, derived_i
     used_devices = {}
     for folder_id in sorted(image_folders):
         folder = image_folders[folder_id]
-        peers = sorted(name for name, device in devices.items() if device_gets(device, folder))
+        peers = sorted(
+            name for name, device in devices.items() if device_gets(device, folder)
+        )
         for name in peers:
             used_devices[name] = device_id(name, devices[name], derived_ids)
 
-        resolved_folders.append({
-            "id": folder_id,
-            "path": folder["path"],
-            "devices": [used_devices[name] for name in peers],
-            "ignores": ignores(folder_id, image_folders),
-            "keep_versions": folder.get("keep_versions", DEFAULT_KEEP_VERSIONS),
-        })
+        resolved_folders.append(
+            {
+                "id": folder_id,
+                "path": folder["path"],
+                "devices": [used_devices[name] for name in peers],
+                "ignores": ignores(folder_id, image_folders),
+                "keep_versions": folder.get("keep_versions", DEFAULT_KEEP_VERSIONS),
+            }
+        )
 
-    resolved_devices = [{"name": name, "id": used_devices[name]} for name in sorted(used_devices)]
+    resolved_devices = [
+        {"name": name, "id": used_devices[name]} for name in sorted(used_devices)
+    ]
 
     return {"folders": resolved_folders, "devices": resolved_devices}
 
 
-class FilterModule(object):
+class FilterModule:
     def filters(self):
         return {"syncthing_image_config": image_config}

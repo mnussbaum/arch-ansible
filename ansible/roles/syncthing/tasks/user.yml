@@ -1,0 +1,24 @@
+# vim:ft=yaml.ansible:
+---
+# A laptop's Syncthing key derives from the syncthing/device-seed pass entry
+# and its hostname, so its device ID is the one every peer's image already
+# lists. Needs pass, so it runs only with a YubiKey present.
+- name: Derive this machine's Syncthing identity
+  shell: |
+    set -o errexit -o nounset -o pipefail
+    pass show syncthing/device-seed \
+      | syncthing-identity write {{ ansible_hostname | quote }} "{{ ansible_env.HOME }}/.local/state/syncthing"
+  args:
+    executable: /bin/bash
+  register: syncthing_identity
+  changed_when: syncthing_identity.stdout == "changed"
+  when:
+    - ansible_hostname in syncthing_devices
+    - not (syncthing_devices[ansible_hostname].phone | default(false))
+
+- name: Restart Syncthing with its identity
+  systemd_service:
+    name: syncthing
+    scope: user
+    state: restarted
+  when: syncthing_identity is changed

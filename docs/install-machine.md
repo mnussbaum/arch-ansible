@@ -8,6 +8,10 @@ To restore the machine's home from backup right after its first login, add its
 backup credentials before building the recovery USB
 ([backup-credentials.md](backup-credentials.md)).
 
+A machine that syncs files with Syncthing needs its hostname in the device
+registry before its image is built
+([syncthing-devices.md](syncthing-devices.md)).
+
 ## 1. Prepare the firmware
 
 The first boot enrolls our Secure Boot key, which the firmware only accepts in

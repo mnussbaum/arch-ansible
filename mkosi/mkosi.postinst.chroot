@@ -142,6 +142,7 @@ user_playbook_digest=$(
       ansible/filter_plugins ansible/user-first-login-playbook.yml "${user_roles[@]}" \
       /usr/bin/home-enroll-yubikey /usr/bin/home-tune-storage \
       /usr/bin/home-drop-baked-secret /usr/bin/store-wifi-credential \
+      /usr/bin/syncthing-identity \
       /usr/bin/wifi-networks /etc/skel/.mozilla/firefox/profiles.ini \
       -type f -print0 | sort -z | xargs -0 sha256sum
     grep '^ARCH_ANSIBLE_ORGANIZATIONS=' /usr/lib/os-release || true

@@ -7,9 +7,9 @@
 # is derived from the syncthing/device-seed pass entry and its hostname
 # (syncthing-identity), so laptops carry no ID here. Per device:
 #
-#   organizations  makes it an organization device: it gets only its
-#                  organizations' career folders and `all_organizations`
-#                  folders. Without it, a device is personal and gets every
+#   organizations  makes it an organization device: it shares only the
+#                  `all_organizations` folders, none of the user's other
+#                  data. Without it, a device is personal and gets every
 #                  folder
 #   phone          configured by hand in Syncthing-Fork; gets only `phones`
 #                  folders
@@ -26,14 +26,14 @@ syncthing_devices:
     id: MHDANKJ-YGTZ3R2-GIQV6W5-QJOP5UD-PTXFHQ6-4IIJO5Q-TN37JBP-4YWOJQR
 
 # Folders, keyed by Syncthing folder ID. Every personal device gets every
-# folder; each organization in group_vars/all/organizations.yml also gets a
-# career-<name> folder at Documents/career/<name>, shared with that
-# organization's devices. Per folder:
+# folder; organization devices get only the `all_organizations` ones. Per
+# folder:
 #
 #   path               relative to the home. A folder inside another one is
 #                      ignored by the outer folder
 #   phones             also shared with phones
-#   all_organizations  also shared with every organization device
+#   all_organizations  also shared with every organization device (keep this
+#                      to the one explicit exchange folder)
 #   ignores            extra .stignore patterns
 #   keep_versions      days to keep deleted and replaced files (default 30;
 #                      0 keeps them forever)

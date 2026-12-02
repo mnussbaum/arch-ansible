@@ -18,9 +18,10 @@
     - import_role:
         name: gpg
         tasks_from: user
-    # Wifi and organization setup decrypt pass, which needs a YubiKey. Without
-    # one (the recovery option after losing them all) they're skipped, and the
-    # run isn't recorded as done, so it finishes at a login with a YubiKey.
+    # Wifi, organization and Syncthing identity setup decrypt pass, which
+    # needs a YubiKey. Without one (the recovery option after losing them all)
+    # they're skipped, and the run isn't recorded as done, so it finishes at a
+    # login with a YubiKey.
     - name: Check for a YubiKey
       command: gpg --card-status
       register: yubikey_check
@@ -36,6 +37,10 @@
       when: yubikey_check.rc == 0
     - import_role:
         name: organizations
+        tasks_from: user
+      when: yubikey_check.rc == 0
+    - import_role:
+        name: syncthing
         tasks_from: user
       when: yubikey_check.rc == 0
     - import_role:
