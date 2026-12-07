@@ -1,6 +1,11 @@
+// Resets the canvas and content backends to Skia, the default, which GPU
+// canvas acceleration needs. Setting a pref to its default clears the value
+// older profiles kept from an earlier cairo override; drop these once every
+// profile has started once with them.
+user_pref("gfx.canvas.azure.backends", "skia");
+user_pref("gfx.content.azure.backends", "skia");
+
 // Improve font rendering
-user_pref("gfx.canvas.azure.backends", "cairo");
-user_pref("gfx.content.azure.backends", "cairo");
 user_pref("gfx.font_rendering.fontconfig.max_generic_substitutions", 127);
 
 // Set default font
@@ -11,8 +16,8 @@ user_pref("font.default.x-western", "sans-serif");
 // Enable Firefox account containers
 user_pref("privacy.userContext.enabled", true);
 
-// Get a file picker with thumbnails
-user_pref("widget.use-xdg-desktop-portal", true);
+// Get a file picker with thumbnails (1: always use the portal)
+user_pref("widget.use-xdg-desktop-portal.file-picker", 1);
 
 // Appearence
 {% set browser_ui_customization_state = {
@@ -59,15 +64,12 @@ user_pref("browser.uiCustomization.state", '{{ browser_ui_customization_state | 
 // Website appearance: Dark
 user_pref("layout.css.prefers-color-scheme.content-override", 0);
 user_pref("browser.urlbar.oneOffSearches", false);
-user_pref("lightweightThemes.persisted.footerURL", false);
-user_pref("lightweightThemes.persisted.headerURL", false);
 user_pref("reader.parse-on-load.enabled", false);
 user_pref("ui.textSelectBackground", "#{{ color_scheme_vars["base0C-hex"] }}");
 
 // Don't upload data to mozilla
 user_pref("app.shield.optoutstudies.enabled", false);
 user_pref("datareporting.healthreport.uploadEnabled", false);
-user_pref("privacy.donottrackheader.enabled", true);
 
 // Extensions come from the image and policies.json, not Sync
 user_pref("services.sync.engine.addons", false);
@@ -75,16 +77,13 @@ user_pref("services.sync.engine.addons", false);
 // Remove nags
 user_pref("browser.shell.checkDefaultBrowser", false);
 user_pref("browser.uitour.enabled", false);
-user_pref("general.warnOnAboutConfig", false);
+user_pref("browser.aboutConfig.showWarning", false);
 user_pref("signon.rememberSignons", false);
 
 // Restore session at startup
 user_pref("browser.startup.page", 3);
 
 user_pref("media.webrtc.camera.allow-pipewire", true);
-
-// Enable HTTP caching
-user_pref("browser.cache.use_new_backend", 1);
 
 // Render pages immediately
 user_pref("nglayout.initialpaint.delay", 0);
