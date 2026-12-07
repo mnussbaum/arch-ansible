@@ -30,11 +30,11 @@ Rejected:
 ## Layout
 
 ```
-~/Sync/zsh-history/
+$XDG_DATA_HOME/zsh-history/
   <host>.hist        # written only by <host>
 ```
 
-- `HISTFILE=~/Sync/zsh-history/$HOST.hist`. Hostnames are stable per machine
+- `HISTFILE=$XDG_DATA_HOME/zsh-history/$HOST.hist`. Hostnames are stable per machine
   across reimages, so a reimaged laptop keeps appending to its own file.
 - Only `*.hist` is ever read as a peer history. zsh's `*.LOCK` and `*.new`
   (`HIST_SAVE_BY_COPY`) files and sync-tool temp files live alongside and must
@@ -109,8 +109,14 @@ Keep `EXTENDED_HISTORY`, `INC_APPEND_HISTORY`, `SHARE_HISTORY`. Raise
 
 ## Sync transport
 
-- Now: Syncthing. Add `zsh-history` under `~/Sync`; ignore `*.LOCK`, `*.new` via
-  `.stignore`. Single-writer files mean no `.sync-conflict` files.
+- Now: Syncthing. Add a `zsh-history` folder to the registry
+  (`ansible/group_vars/all/syncthing.yml`, see `docs/syncthing-devices.md`)
+  at `.local/share/zsh-history`, with `ignores` for `*.LOCK` and `*.new`.
+  Personal machines get it like every folder; phones and organization
+  machines don't. Single-writer files mean no `.sync-conflict` files.
+- Backups follow: the folder is backed up like every Syncthing folder, so
+  `.local/share/.zsh_history` leaves `backup_unsynced_paths`
+  (`ansible/group_vars/all/backup.yml`) once the migration seed has run.
 - Later: kitchen-sync. Requirements this adds are recorded in its
   `docs/design.md` (single-writer paths, upload debounce, ignores).
 
