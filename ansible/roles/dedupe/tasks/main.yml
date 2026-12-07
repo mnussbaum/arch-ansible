@@ -1,0 +1,16 @@
+# vim:ft=yaml.ansible:
+---
+- name: Install btrfs-dedupe service
+  copy:
+    src: btrfs-dedupe.service
+    dest: /usr/lib/systemd/user/btrfs-dedupe.service
+
+- name: Install btrfs-dedupe timer
+  copy:
+    src: btrfs-dedupe.timer
+    dest: /usr/lib/systemd/user/btrfs-dedupe.timer
+
+- name: Install systemd user preset
+  copy:
+    src: 80-dedupe.preset
+    dest: /usr/lib/systemd/user-preset/80-dedupe.preset

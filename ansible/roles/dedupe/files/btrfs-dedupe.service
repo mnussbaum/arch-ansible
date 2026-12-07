@@ -1,0 +1,22 @@
+[Unit]
+Description=Deduplicate identical data in the home's btrfs
+# Each home is its own btrfs, so a user unit dedupes just this one.
+ConditionPathIsMountPoint=/home/%u
+ConditionACPower=true
+
+[Service]
+Type=oneshot
+StateDirectory=duperemove
+# The hash file keeps unchanged files from being re-hashed on later runs.
+# Excluded: restic's read-only snapshot (can't be deduped), caches and
+# container storage (churn), and the hash file itself.
+ExecStart=/usr/bin/duperemove -r -d -h -q \
+    --hashfile=%S/duperemove/hashes.db \
+    --exclude=%h/.snapshots \
+    --exclude=%h/.cache \
+    --exclude=%h/.local/share/containers \
+    --exclude=%S/duperemove \
+    %h
+Nice=19
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle

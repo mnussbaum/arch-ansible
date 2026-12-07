@@ -75,6 +75,7 @@ from arch_ansible_vm.checks import (
     tpm2_bindings,
     unit_state,
 )
+from arch_ansible_vm.dedupe import DedupeFacts, dedupe_home
 from arch_ansible_vm.desktop import (
     FIREFOX,
     GHOSTTY,
@@ -211,6 +212,7 @@ class SessionFacts:
     firefox_title: str
     user_failed_units: tuple[str, ...]
     nvim: NvimFacts
+    dedupe: DedupeFacts
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -493,6 +495,7 @@ def logged_in(second_boot, target, identity, log):
             firefox_title=firefox_title,
             user_failed_units=user_failed_units(vm, user),
             nvim=check_nvim(vm, user),
+            dedupe=dedupe_home(sh, user),
         )
 
         yield vm, user, facts

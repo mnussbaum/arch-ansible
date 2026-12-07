@@ -3,6 +3,7 @@ YubiKey, then pass, the desktop and nvim in the session it starts."""
 
 import pytest
 
+from arch_ansible_vm.dedupe import SEED_BYTES
 from arch_ansible_vm.desktop import FIREFOX, GHOSTTY, PAGE_TITLE
 
 pytestmark = pytest.mark.session
@@ -93,3 +94,15 @@ def test_the_home_password_no_longer_logs_in(relogin):
 
 def test_the_token_pin_logs_in(relogin):
     assert relogin.with_token_pin is not None
+
+
+def test_the_dedupe_timer_is_enabled(session):
+    assert session.dedupe.timer_enabled == "enabled"
+
+
+def test_a_dedupe_run_shares_identical_files(session):
+    dedupe = session.dedupe
+
+    assert dedupe.result == "success", dedupe.journal
+    assert dedupe.shared_before == 0
+    assert dedupe.shared_after >= SEED_BYTES, dedupe.journal

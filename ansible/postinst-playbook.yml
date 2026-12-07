@@ -168,6 +168,9 @@
         name: backup
       tags: [backup]
     - import_role:
+        name: dedupe
+      tags: [dedupe]
+    - import_role:
         name: torrents
       tags: [torrents]
     - import_role:

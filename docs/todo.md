@@ -9,7 +9,6 @@
 
 - Pull data from old laptops
 - Dispose of old laptops, phones and hard drives
-- Implement regular btrfs deduplication
 - Local contact storage and an app on top
 - Local calendar storage and an app on top
 - Immich on top of images
