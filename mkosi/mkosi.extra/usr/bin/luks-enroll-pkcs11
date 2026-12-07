@@ -25,8 +25,8 @@ say() {
     logger -t luks-enroll-pkcs11 -- "$*" 2>/dev/null || true
 }
 
-has_pkcs11() { systemd-cryptenroll "$1" 2>/dev/null | grep -qw pkcs11; }
-have_key() { systemd-cryptenroll --pkcs11-token-uri=list 2>/dev/null | grep -q '^pkcs11:'; }
+has_pkcs11() { grep -qw pkcs11 < <(systemd-cryptenroll "$1" 2>/dev/null); }
+have_key() { grep -q '^pkcs11:' < <(systemd-cryptenroll --pkcs11-token-uri=list 2>/dev/null); }
 
 devices=()
 for d in /dev/disk/by-designator/{root,swap,home}-luks; do

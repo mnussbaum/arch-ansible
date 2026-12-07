@@ -31,7 +31,7 @@ if [[ $EUID -eq 0 ]]; then
   [[ $(uname -m) == x86_64 ]] \
     || echo "dr-entrypoint: running under $(uname -m) emulation; expect a slow build" >&2
 
-  if git -c safe.directory='*' -C /host-repo status --porcelain | grep -q .; then
+  if grep -q . < <(git -c safe.directory='*' -C /host-repo status --porcelain); then
     echo "dr-entrypoint: warning: uncommitted changes in the checkout are not built" >&2
   fi
   git -c safe.directory='*' clone --quiet /host-repo "$src"

@@ -47,7 +47,7 @@ check_linux_device() {
     echo "error: $device is a partition; pass the whole disk" >&2
     exit 1
   fi
-  if lsblk -nro MOUNTPOINTS "$device" | grep -q .; then
+  if grep -q . < <(lsblk -nro MOUNTPOINTS "$device"); then
     echo "error: something on $device is mounted; unmount it first:" >&2
     lsblk -o NAME,MOUNTPOINTS "$device" >&2
     exit 1
