@@ -1,4 +1,5 @@
 enable firefox.service
+enable firefox-stop-on-shutdown.service
 {% if active_organizations %}
 enable firefox-profile@.service {{ active_organizations.keys() | join(' ') }}
 {% endif %}

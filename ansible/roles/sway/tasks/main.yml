@@ -70,6 +70,12 @@
     src: kanshi_config.j2
     dest: /etc/kanshi/config
 
+- name: Install sway-logout script
+  copy:
+    src: sway-logout
+    dest: /usr/bin/sway-logout
+    mode: "0755"
+
 - name: Install kanshi service
   copy:
     src: kanshi.service

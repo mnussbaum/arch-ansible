@@ -51,6 +51,26 @@
   loop:
     - firefox.service
     - firefox-profile@.service
+    - firefox-stop-on-shutdown.service
+
+# Stopping the Firefox units at a shutdown announcement, while sway still runs,
+# lets them save their sessions; sway exits before the user manager stops them
+- name: Install firefox-stop-on-shutdown script
+  copy:
+    src: firefox-stop-on-shutdown
+    dest: /usr/bin/firefox-stop-on-shutdown
+    mode: "0755"
+
+- name: Create logind drop-in directory
+  file:
+    path: /usr/lib/systemd/logind.conf.d
+    state: directory
+
+- name: Give shutdown delay locks time for Firefox to save its session
+  copy:
+    src: logind-inhibit-delay.conf
+    dest: /usr/lib/systemd/logind.conf.d/firefox.conf
+    mode: "0644"
 
 # Opens each profile at login, restoring its last session
 - name: Install firefox systemd user preset

@@ -1,0 +1,11 @@
+[Unit]
+Description=Stop Firefox before shutdown so it saves its session
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/systemd-inhibit --what=shutdown --mode=delay --who=Firefox "--why=Saving the Firefox session" /usr/bin/firefox-stop-on-shutdown
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

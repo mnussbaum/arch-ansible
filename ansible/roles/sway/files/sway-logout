@@ -1,0 +1,10 @@
+#!/bin/bash
+# Stops Firefox before exiting sway, so it quits with a compositor and saves
+# its session. Logs out even if stopping fails.
+set -o errexit
+set -o nounset
+set -o pipefail
+
+systemctl --user stop firefox.service 'firefox-profile@*.service' || true
+
+exec swaymsg exit
