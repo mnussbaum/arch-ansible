@@ -7,7 +7,6 @@
 
 ## Data
 
-- Pull data from old laptops
 - Dispose of old laptops, phones and hard drives
 - Local contact storage and an app on top
 - Local calendar storage and an app on top
