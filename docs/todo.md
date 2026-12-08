@@ -12,5 +12,4 @@
 - Local contact storage and an app on top
 - Local calendar storage and an app on top
 - Immich on top of images
-- Obsidian on top of docs
 - Make sure back up strategy still makes sense
