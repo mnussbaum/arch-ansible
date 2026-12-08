@@ -1,5 +1,5 @@
 vim.keymap.set({ "n", "x" }, "<leader>sr", function()
-	ssr = require("ssr")
+	local ssr = require("ssr")
 	ssr.setup({
 		border = "rounded",
 		min_width = 50,

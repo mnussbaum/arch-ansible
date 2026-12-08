@@ -23,7 +23,7 @@ vim.cmd.source(config_dir .. "/lua/pack_init.lua")
 -- Source all lua directory files except pack_init which is loaded above
 local paths = vim.split(vim.fn.glob(config_dir .. "/lua/*lua"), "\n")
 
-for i, file in pairs(paths) do
+for _, file in ipairs(paths) do
 	if not file:match("pack_init%.lua$") then
 		vim.cmd("source " .. file)
 	end

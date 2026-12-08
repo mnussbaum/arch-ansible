@@ -1,7 +1,8 @@
 # Static checks, run by prek as a git pre-commit hook and by CI over every
 # file. Each hook uses the tool installed on the system (the image ships
 # them), so the versions match the ones nvim runs on save. Rule settings live
-# in each tool's own config: .shellcheckrc, .ansible-lint, pyproject.toml.
+# in each tool's own config: .shellcheckrc, .ansible-lint, pyproject.toml,
+# selene.toml.
 exclude: ^ansible/vendor/
 repos:
   - repo: local
@@ -52,3 +53,18 @@ repos:
         language: system
         entry: ruff format --check
         types: [python]
+
+      # The Lua hooks skip a WirePlumber SPA-JSON config that has a .lua name.
+      - id: stylua
+        name: stylua --check
+        language: system
+        entry: stylua --check
+        types: [lua]
+        exclude: ^ansible/roles/media/files/wireplumber-99-libcamera\.lua$
+
+      - id: selene
+        name: selene
+        language: system
+        entry: selene
+        types: [lua]
+        exclude: ^ansible/roles/media/files/wireplumber-99-libcamera\.lua$

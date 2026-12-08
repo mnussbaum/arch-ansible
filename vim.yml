@@ -1,0 +1,16 @@
+---
+base: lua51
+globals:
+  vim:
+    any: true
+  # lua51 declares these without their file methods.
+  io.stdout:
+    struct: File
+  io.stderr:
+    struct: File
+structs:
+  File:
+    write:
+      method: true
+      args:
+        - type: "..."

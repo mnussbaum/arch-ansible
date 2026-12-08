@@ -1,7 +1,9 @@
 -- Matches a list marker and its trailing space, plus an optional task box
 local list_item = vim.regex([[^\s*\%([-*+]\|\d\+[.)]\)\s\+\%(\[.\]\s\+\)\?]])
 
--- Indents new lines to where the text of the list item above starts
+-- Indents new lines to where the text of the list item above starts. Global,
+-- since indentexpr reaches it through v:lua.
+-- selene: allow(global_usage)
 function _G.markdown_indent()
 	if list_item:match_str(vim.fn.getline(vim.v.lnum)) then
 		return -1

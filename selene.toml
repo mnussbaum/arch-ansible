@@ -1,0 +1,2 @@
+# Neovim's Lua: LuaJIT (Lua 5.1) plus the vim global, defined in vim.yml.
+std = "vim"

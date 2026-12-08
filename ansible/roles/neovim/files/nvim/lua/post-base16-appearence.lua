@@ -1,5 +1,5 @@
 -- Override nvim-base16 to look more like classic base16-vim
-base16_colorscheme = require("base16-colorscheme")
+local base16_colorscheme = require("base16-colorscheme")
 local hi = require("base16-colorscheme").highlight
 
 hi.LineNr = {
