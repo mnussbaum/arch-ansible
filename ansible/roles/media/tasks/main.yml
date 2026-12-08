@@ -52,16 +52,6 @@
     dest: /usr/lib/systemd/user/xdg-desktop-portal.service.d/skip-system-users.conf
     mode: "0644"
 
-- name: Install IPu6 ov01a10 front-facing camera config file
-  copy:
-    src: ov01a10.yaml
-    dest: /usr/share/libcamera/ipa/simple/ov01a10.yaml
-
-- name: Install IPu6 ov01a10 udev config file to fix digital gain
-  copy:
-    src: 99-ov01a10-digital-gain.rules
-    dest: /usr/lib/udev/rules.d/99-ov01a10-digital-gain.rules
-
 - name: Install ipu6-camera-sleep script
   copy:
     src: ipu6-camera-sleep
