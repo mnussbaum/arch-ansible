@@ -1,14 +1,33 @@
 #!/bin/bash
+# Cycles the Bluetooth headset through A2DP with its best codec (LDAC where
+# offered), A2DP over AAC, which holds up better beside Wi-Fi on calls, and
+# the headset profile for its mic.
 
 set -o errexit
 set -o nounset
+set -o pipefail
 
-card=$(pactl list | grep "Name: bluez_card." | cut -d ' ' -f 2)
+cards=$(pactl list cards)
+card=$(sed -n 's/^\s*Name: \(bluez_card\.\S*\)$/\1/p' <<< "$cards" | head -n 1)
 
-if pactl list | grep -q "Active Profile: a2dp-sink" ; then
-  echo "Switching $card to mSBC..."
-  pactl set-card-profile "$card" headset-head-unit
-else
-  echo "Switching $card to A2DP..."
-  pactl set-card-profile "$card" a2dp-sink
+if [[ -z $card ]] ; then
+  echo "No Bluetooth headset connected" >&2
+  exit 1
 fi
+
+# Only this card's section of the listing
+card_info=$(awk -v card="$card" '/^Card #/ { in_card = 0 } $0 ~ "Name: " card "$" { in_card = 1 } in_card' <<< "$cards")
+active=$(sed -n 's/^\s*Active Profile: //p' <<< "$card_info")
+
+case $active in
+  a2dp-sink) next=a2dp-sink-aac ;;
+  a2dp-sink-aac) next=headset-head-unit ;;
+  *) next=a2dp-sink ;;
+esac
+
+if [[ $next == a2dp-sink-aac ]] && ! grep -q "^\s*a2dp-sink-aac:" <<< "$card_info" ; then
+  next=headset-head-unit
+fi
+
+echo "Switching $card to $next..."
+pactl set-card-profile "$card" "$next"

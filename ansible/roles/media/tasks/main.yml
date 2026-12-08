@@ -23,7 +23,7 @@
     src: wireplumber-99-libcamera.conf
     dest: /etc/wireplumber/wireplumber.conf.d/99-libcamera.conf
 
-- name: Create wireplumber config to fix bluetooth mic pops and enable high quality codecs
+- name: Create wireplumber config to keep bluetooth headsets on A2DP
   copy:
     src: wireplumber-bluez-config.conf
     dest: /etc/wireplumber/wireplumber.conf.d/51-bluez-config.conf

@@ -2,12 +2,15 @@
 
 set -o errexit
 set -o nounset
+set -o pipefail
 
 print_status() {
   local cards
   cards=$(pactl list cards)
 
-  if grep -q "Active Profile: a2dp-sink" <<< "$cards" ; then
+  if grep -q "Active Profile: a2dp-sink-aac" <<< "$cards" ; then
+    printf "󰋋🎶 AAC\n"
+  elif grep -q "Active Profile: a2dp-sink" <<< "$cards" ; then
     printf "󰋋🎶\n"
   elif grep -q "Active Profile: headset-head-unit" <<< "$cards" ; then
     printf "󰋋󰍮\n"
