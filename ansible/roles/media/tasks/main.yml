@@ -52,6 +52,30 @@
     dest: /usr/lib/systemd/user/xdg-desktop-portal.service.d/skip-system-users.conf
     mode: "0644"
 
+- name: Install ov01a10 front-facing camera tuning file
+  copy:
+    src: ov01a10.yaml
+    dest: /usr/share/libcamera/ipa/simple/ov01a10.yaml
+    mode: "0644"
+
+- name: Install ov01a10 udev rule to fix exposure
+  copy:
+    src: 99-ov01a10-exposure.rules
+    dest: /usr/lib/udev/rules.d/99-ov01a10-exposure.rules
+    mode: "0644"
+
+- name: Install camera-picture-settings script
+  copy:
+    src: camera-picture-settings
+    dest: /usr/bin/camera-picture-settings
+    mode: a+x
+
+- name: Install camera-picture-settings user service
+  copy:
+    src: camera-picture-settings.service
+    dest: /usr/lib/systemd/user/camera-picture-settings.service
+    mode: "0644"
+
 - name: Install ipu6-camera-sleep script
   copy:
     src: ipu6-camera-sleep

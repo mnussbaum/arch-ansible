@@ -1,3 +1,4 @@
 enable pipewire.socket
 enable pipewire-pulse.socket
 enable wireplumber.service
+enable camera-picture-settings.service

@@ -1,0 +1,13 @@
+[Unit]
+Description=Set the built-in camera's gamma and contrast
+After=wireplumber.service
+PartOf=wireplumber.service
+ConditionUser=!@system
+
+[Service]
+Type=exec
+RemainAfterExit=yes
+ExecStart=/usr/bin/camera-picture-settings
+
+[Install]
+WantedBy=wireplumber.service

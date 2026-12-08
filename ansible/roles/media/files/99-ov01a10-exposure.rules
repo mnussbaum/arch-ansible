@@ -1,0 +1,4 @@
+# Fixed exposure for the built-in camera, whose tuning file disables auto
+# exposure; libcamera reads these at each stream start and keeps them.
+SUBSYSTEM=="video4linux", KERNEL=="v4l-subdev*", ATTR{name}=="ov01a10*", \
+    ACTION=="add", RUN+="/usr/bin/v4l2-ctl -d /dev/$kernel --set-ctrl=exposure=1784 --set-ctrl=analogue_gain=1024"

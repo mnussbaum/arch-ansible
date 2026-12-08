@@ -1,0 +1,12 @@
+%YAML 1.1
+---
+# Leaves out Agc: libcamera has no gain model for this sensor, so its auto
+# exposure pins the analogue gain at maximum and brightens further in
+# software, washing faces out. Exposure and gain are fixed by
+# 99-ov01a10-exposure.rules instead. Also leaves out Ccm, which needs a
+# calibrated matrix.
+version: 1
+algorithms:
+  - BlackLevel:
+  - Awb:
+  - Adjust:

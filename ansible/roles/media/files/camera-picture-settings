@@ -1,0 +1,61 @@
+#!/bin/bash
+# Sets gamma and contrast on the built-in camera's PipeWire node, which
+# WirePlumber recreates at defaults whenever it starts. The node can appear
+# well after login, since the camera driver loads late.
+
+set -o errexit
+set -o nounset
+set -o pipefail
+
+product=ov01a10
+gamma=2.5
+contrast=1.05
+timeout=120
+
+# Prints the node id and its Props keys for Gamma and Contrast, once listed
+find_camera() {
+    pw-dump | jq -r --arg product "$product" '
+        .[]
+        | select(.type == "PipeWire:Interface:Node")
+        | select(.info.props["device.product.name"] == $product)
+        | (.info.params.PropInfo // []) as $info
+        | [
+            .id,
+            ($info[] | select(.description == "Gamma") | .id),
+            ($info[] | select(.description == "Contrast") | .id)
+          ]
+        | select(length == 3)
+        | @tsv
+    ' | head -n 1
+}
+
+# PropInfo names custom controls "id-<hex>"; pw-cli takes them as decimal
+prop_key() {
+    local id=$1
+
+    if [[ $id == id-* ]] ; then
+        echo $(( 16#${id#id-} ))
+    else
+        echo "$id"
+    fi
+}
+
+deadline=$(( SECONDS + timeout ))
+found=""
+while (( SECONDS < deadline )) ; do
+    found=$(find_camera)
+    [[ -n $found ]] && break
+    sleep 1
+done
+
+if [[ -z $found ]] ; then
+    echo "No $product camera node within ${timeout}s" >&2
+    exit 0
+fi
+
+read -r node gamma_id contrast_id <<< "$found"
+
+# Taken while the camera is idle, applied when a stream starts
+pw-cli set-param "$node" Props \
+    "{ $(prop_key "$gamma_id"): $gamma, $(prop_key "$contrast_id"): $contrast }" > /dev/null
+echo "Set gamma $gamma and contrast $contrast on camera node $node"
