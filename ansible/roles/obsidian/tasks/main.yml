@@ -1,0 +1,28 @@
+# vim:ft=yaml.ansible:
+---
+# Obsidian reads snippets only from the vault, which Syncthing shares, so the
+# syncthing role must run first to say whether this image gets the vault.
+- name: Find this image's Obsidian vault
+  set_fact:
+    obsidian_vault_path: >-
+      {{ syncthing_image.folders | selectattr('id', 'equalto', 'obsidian')
+         | map(attribute='path') | first | default('') }}
+
+- name: Create the Obsidian snippet dir
+  file:
+    path: /usr/share/arch-ansible-home/obsidian
+    state: directory
+
+- name: Install the base16 snippet
+  template:
+    src: obsidian-base16.css.j2
+    dest: /usr/share/arch-ansible-home/obsidian/base16.css
+    mode: "0644"
+  tags: [base16]
+
+- name: Copy the snippet into the vault before Syncthing starts
+  when: obsidian_vault_path | length > 0
+  template:
+    src: 30-obsidian-snippet.conf.j2
+    dest: /usr/lib/systemd/user/syncthing.service.d/30-obsidian-snippet.conf
+    mode: "0644"

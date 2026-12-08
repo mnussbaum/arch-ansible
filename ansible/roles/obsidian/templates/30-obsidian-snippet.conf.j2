@@ -1,0 +1,5 @@
+[Service]
+# Copy the snippet into the synced vault, not a link: phones get the vault too
+# and can't follow a link into /usr. Writing only on a change keeps laptops
+# from bumping the file against each other.
+ExecStartPre=/bin/sh -c 'cmp -s "$1" "$2" || install -D -m 0644 "$1" "$2"' sh /usr/share/arch-ansible-home/obsidian/base16.css %h/{{ obsidian_vault_path }}/.obsidian/snippets/base16.css

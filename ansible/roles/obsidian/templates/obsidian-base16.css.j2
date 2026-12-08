@@ -1,0 +1,80 @@
+/* The image's base16 palette and fonts, desktop only: phones share this file
+   through the vault and keep Obsidian's own look. */
+body:not(.is-mobile) {
+  --font-interface-theme: "{{ font.sans_family }}";
+  --font-text-theme: "{{ font.monospace_family }}";
+  --font-monospace-theme: "{{ font.monospace_family }}";
+  --font-text-size: {{ font.size }}px;
+
+  --background-primary: #{{ color_scheme_vars["base00-hex"] }};
+  --background-primary-alt: #{{ color_scheme_vars["base01-hex"] }};
+  --background-secondary: #{{ color_scheme_vars["base01-hex"] }};
+  --background-secondary-alt: #{{ color_scheme_vars["base02-hex"] }};
+  --background-modifier-border: #{{ color_scheme_vars["base02-hex"] }};
+  --background-modifier-border-hover: #{{ color_scheme_vars["base03-hex"] }};
+  --background-modifier-border-focus: #{{ color_scheme_vars["base03-hex"] }};
+  --background-modifier-hover: #{{ color_scheme_vars["base02-hex"] }};
+  --background-modifier-active-hover: #{{ color_scheme_vars["base02-hex"] }};
+  --background-modifier-form-field: #{{ color_scheme_vars["base01-hex"] }};
+  --titlebar-background: #{{ color_scheme_vars["base01-hex"] }};
+  --titlebar-background-focused: #{{ color_scheme_vars["base01-hex"] }};
+
+  --text-normal: #{{ color_scheme_vars["base05-hex"] }};
+  --text-muted: #{{ color_scheme_vars["base04-hex"] }};
+  --text-faint: #{{ color_scheme_vars["base03-hex"] }};
+  --text-on-accent: #{{ color_scheme_vars["base00-hex"] }};
+  --text-accent: #{{ color_scheme_vars["base0D-hex"] }};
+  --text-accent-hover: #{{ color_scheme_vars["base0C-hex"] }};
+  --text-error: #{{ color_scheme_vars["base08-hex"] }};
+  --text-success: #{{ color_scheme_vars["base0B-hex"] }};
+  --text-warning: #{{ color_scheme_vars["base09-hex"] }};
+  --text-selection: #{{ color_scheme_vars["base02-hex"] }};
+  --text-highlight-bg: #{{ color_scheme_vars["base0A-hex"] }}55;
+
+  --color-accent: #{{ color_scheme_vars["base0D-hex"] }};
+  --interactive-accent: #{{ color_scheme_vars["base0D-hex"] }};
+  --interactive-accent-hover: #{{ color_scheme_vars["base0C-hex"] }};
+  --interactive-normal: #{{ color_scheme_vars["base01-hex"] }};
+  --interactive-hover: #{{ color_scheme_vars["base02-hex"] }};
+
+  --color-red: #{{ color_scheme_vars["base08-hex"] }};
+  --color-orange: #{{ color_scheme_vars["base09-hex"] }};
+  --color-yellow: #{{ color_scheme_vars["base0A-hex"] }};
+  --color-green: #{{ color_scheme_vars["base0B-hex"] }};
+  --color-cyan: #{{ color_scheme_vars["base0C-hex"] }};
+  --color-blue: #{{ color_scheme_vars["base0D-hex"] }};
+  --color-purple: #{{ color_scheme_vars["base0E-hex"] }};
+  --color-pink: #{{ color_scheme_vars["base0F-hex"] }};
+
+  --link-color: #{{ color_scheme_vars["base0D-hex"] }};
+  --link-color-hover: #{{ color_scheme_vars["base0C-hex"] }};
+  --link-external-color: #{{ color_scheme_vars["base0C-hex"] }};
+  --link-unresolved-color: #{{ color_scheme_vars["base08-hex"] }};
+  --tag-color: #{{ color_scheme_vars["base0E-hex"] }};
+  --tag-background: #{{ color_scheme_vars["base02-hex"] }};
+
+  --h1-color: #{{ color_scheme_vars["base08-hex"] }};
+  --h2-color: #{{ color_scheme_vars["base09-hex"] }};
+  --h3-color: #{{ color_scheme_vars["base0A-hex"] }};
+  --h4-color: #{{ color_scheme_vars["base0B-hex"] }};
+  --h5-color: #{{ color_scheme_vars["base0C-hex"] }};
+  --h6-color: #{{ color_scheme_vars["base0E-hex"] }};
+
+  --code-background: #{{ color_scheme_vars["base01-hex"] }};
+  --code-normal: #{{ color_scheme_vars["base05-hex"] }};
+  --code-comment: #{{ color_scheme_vars["base03-hex"] }};
+  --code-keyword: #{{ color_scheme_vars["base0E-hex"] }};
+  --code-function: #{{ color_scheme_vars["base0D-hex"] }};
+  --code-string: #{{ color_scheme_vars["base0B-hex"] }};
+  --code-value: #{{ color_scheme_vars["base09-hex"] }};
+  --code-property: #{{ color_scheme_vars["base0C-hex"] }};
+  --code-operator: #{{ color_scheme_vars["base05-hex"] }};
+  --code-punctuation: #{{ color_scheme_vars["base04-hex"] }};
+  --code-tag: #{{ color_scheme_vars["base08-hex"] }};
+  --code-important: #{{ color_scheme_vars["base0A-hex"] }};
+
+  --blockquote-border-color: #{{ color_scheme_vars["base0D-hex"] }};
+  --checkbox-color: #{{ color_scheme_vars["base0D-hex"] }};
+  --checkbox-border-color: #{{ color_scheme_vars["base04-hex"] }};
+  --caret-color: #{{ color_scheme_vars["base05-hex"] }};
+}
