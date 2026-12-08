@@ -23,3 +23,13 @@ vim.api.nvim_create_autocmd("FileType", {
 		vim.bo.indentexpr = "v:lua.markdown_indent()"
 	end,
 })
+
+-- Neovim doesn't offer file watching on Linux by default; markdown-oxide needs
+-- it to index notes created outside the editor, such as ones Syncthing brings.
+vim.lsp.config("markdown_oxide", {
+	capabilities = {
+		workspace = {
+			didChangeWatchedFiles = { dynamicRegistration = true },
+		},
+	},
+})
