@@ -20,8 +20,8 @@
 
 - name: Create wireplumber config to enable camera
   copy:
-    src: wireplumber-99-libcamera.lua
-    dest: /etc/wireplumber/99-libcamera.lua
+    src: wireplumber-99-libcamera.conf
+    dest: /etc/wireplumber/wireplumber.conf.d/99-libcamera.conf
 
 - name: Create wireplumber config to fix bluetooth mic pops and enable high quality codecs
   copy:
