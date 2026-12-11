@@ -18,6 +18,11 @@
   display: none !important;
 }
 
+/* Drop the titlebar drag spacer before the tabs, which tiled windows keep */
+.titlebar-spacer[type="pre-tabs"] {
+  display: none !important;
+}
+
 /* Selected tab and toolbar */
 toolbar,
 .tab-background[selected],
