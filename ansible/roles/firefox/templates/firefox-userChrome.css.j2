@@ -1,11 +1,8 @@
 :root {
   --panel-separator-color: #{{ color_scheme_vars["base01-hex"] }} !important;
-  --toolbar-bgcolor: #{{ color_scheme_vars["base01-hex"] }} !important;
-  --toolbar-color: #{{ color_scheme_vars["base06-hex"] }} !important;
+  --toolbar-background-color: #{{ color_scheme_vars["base01-hex"] }} !important;
+  --toolbar-text-color: #{{ color_scheme_vars["base06-hex"] }} !important;
   --toolbarbutton-hover-background: #{{ color_scheme_vars["base0E-hex"] }} !important;
-
-  font-family: {{ font.monospace_family }}, Helvetica, Arial, sans-serif !important;
-  font-size: {{ font.size }}px !important;
 }
 
 ::-moz-selection {
@@ -14,8 +11,8 @@
 }
 
 /* Remove border between toolbars and content */
-#navigator-toolbox::after {
-  display: none !important;
+#navigator-toolbox {
+  border-bottom: none !important;
 }
 
 /* Drop the titlebar drag spacer before the tabs, which tiled windows keep */
@@ -30,14 +27,11 @@ toolbar,
   background: #{{ color_scheme_vars["base01-hex"] }} !important;
   color: #{{ color_scheme_vars["base09-hex"] }} !important;
 }
-.tab-line[selected] {
-  background: #{{ color_scheme_vars["base09-hex"] }} !important;
-}
 
 /* Unselected tabs */
 #navigator-toolbox,
 .tabbrowser-tab:not([selected]) {
-  background: rgba({{ color_scheme_vars["base01-rgb-r"] }}, {{ color_scheme_vars["base01-rgb-g"] }}, {{ color_scheme_vars["base01-rgb-g"] }}, 0.8) !important;
+  background: rgba({{ color_scheme_vars["base01-rgb-r"] }}, {{ color_scheme_vars["base01-rgb-g"] }}, {{ color_scheme_vars["base01-rgb-b"] }}, 0.8) !important;
   color: #{{ color_scheme_vars["base06-hex"] }} !important;
 }
 .tabbrowser-tab:not([selected]):not([pinned]) .tab-close-button {
@@ -45,26 +39,25 @@ toolbar,
 }
 
 /* URL bar appearence */
-#urlbar,
-.searchbar-textbox {
-  -moz-appearance: none !important;
+#urlbar {
+  appearance: none !important;
   color: #{{ color_scheme_vars["base0E-hex"] }} !important;
-  background: rgba({{ color_scheme_vars["base0E-rgb-r"] }}, {{ color_scheme_vars["base0E-rgb-g"] }}, {{ color_scheme_vars["base0E-rgb-g"] }}, 0.2) !important;
+  background: rgba({{ color_scheme_vars["base0E-rgb-r"] }}, {{ color_scheme_vars["base0E-rgb-g"] }}, {{ color_scheme_vars["base0E-rgb-b"] }}, 0.2) !important;
   border: 0px !important;
 }
 
 #urlbar-results {
-  -moz-appearance: none !important;
+  appearance: none !important;
   color: #{{ color_scheme_vars["base0E-hex"] }} !important;
-  background: rgba({{ color_scheme_vars["base01-rgb-r"] }}, {{ color_scheme_vars["base01-rgb-g"] }}, {{ color_scheme_vars["base01-rgb-g"] }}, 0.8) !important;
+  background: rgba({{ color_scheme_vars["base01-rgb-r"] }}, {{ color_scheme_vars["base01-rgb-g"] }}, {{ color_scheme_vars["base01-rgb-b"] }}, 0.8) !important;
   border: 0px !important;
 }
 
 .urlbarView-row {
-  -moz-appearance: none !important;
+  appearance: none !important;
 }
 .urlbarView-row[selected] {
-  -moz-appearance: none !important;
+  appearance: none !important;
   background: #{{ color_scheme_vars["base0E-hex"] }} !important;
   color: #{{ color_scheme_vars["base06-hex"] }} !important;
 }
@@ -76,9 +69,6 @@ toolbar,
 }
 
 /* Hamburger menu */
-.panel-arrow {
-  fill: #{{ color_scheme_vars["base01-hex"] }} !important;
-}
 .panel-subview-body {
   background: #{{ color_scheme_vars["base01-hex"] }} !important;
 }
@@ -129,14 +119,13 @@ toolbar,
 
 /* Pop-up menus */
 menuitem {
-  -moz-appearance: none !important;
+  appearance: none !important;
 }
 menupopup > menu,
 menupopup > menuitem,
 popup > menu,
-popup > menuitem,
-.popup-internal-box {
-  -moz-appearance: none !important;
+popup > menuitem {
+  appearance: none !important;
   background: #{{ color_scheme_vars["base01-hex"] }} !important;
   color: #{{ color_scheme_vars["base06-hex"] }} !important;
 }
@@ -148,7 +137,7 @@ menuitem:hover,
 menu:hover,
 menu[open="true"],
 menuitem[_moz-menuactive="true"]  {
-  -moz-appearance: none !important;
+  appearance: none !important;
   background: #{{ color_scheme_vars["base0E-hex"] }} !important;
 }
 
@@ -158,7 +147,7 @@ menuitem[_moz-menuactive="true"]  {
 }
 
 #statuspanel-label {
-  background: rgba({{ color_scheme_vars["base01-rgb-r"] }}, {{ color_scheme_vars["base01-rgb-g"] }}, {{ color_scheme_vars["base01-rgb-g"] }}, 0.8) !important;
+  background: rgba({{ color_scheme_vars["base01-rgb-r"] }}, {{ color_scheme_vars["base01-rgb-g"] }}, {{ color_scheme_vars["base01-rgb-b"] }}, 0.8) !important;
   border: 0px !important;
   color: #{{ color_scheme_vars["base0E-hex"] }} !important;
 }

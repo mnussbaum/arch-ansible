@@ -20,6 +20,10 @@ user_pref("privacy.userContext.enabled", true);
 user_pref("widget.use-xdg-desktop-portal.file-picker", 1);
 
 // Appearence
+// Load userChrome.css and userContent.css, which style the UI in the base16
+// scheme over the built-in dark theme
+user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
+user_pref("extensions.activeThemeID", "firefox-compact-dark@mozilla.org");
 {% set browser_ui_customization_state = {
   "placements": {
     "widget-overflow-fixed-list": [],

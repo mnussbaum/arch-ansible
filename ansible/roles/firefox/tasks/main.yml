@@ -90,9 +90,8 @@
     state: directory
     mode: "0755"
 
-# Installs the Dracula theme, which installing also selects, and PersistentPin,
-# which re-pins a list of sites at startup; its sync option carries the list
-# with each profile's Firefox account.
+# Installs PersistentPin, which re-pins a list of sites at startup; its sync
+# option carries the list with each profile's Firefox account.
 - name: Install firefox enterprise policies
   copy:
     src: policies.json
