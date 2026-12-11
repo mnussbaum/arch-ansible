@@ -1,0 +1,8 @@
+[Unit]
+Description=Notify that a restic backup is starting
+# restic-backup.service loads its credentials, and so prompts for the PIN,
+# before any of its own commands run, so the warning comes from this unit.
+
+[Service]
+Type=oneshot
+ExecStart=-/usr/bin/notify-send --urgency=normal --app-name="Restic Backup" --expire-time=8000 "Backup starting" "You might be prompted for credentials"

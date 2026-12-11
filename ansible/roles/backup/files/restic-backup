@@ -232,7 +232,6 @@ def prune_and_check(env: dict) -> None:
 
 
 def cmd_backup(args: argparse.Namespace) -> None:
-    notify("normal", "Backup starting", "You might be prompted for credentials")
     try:
         home = home_dir(args.user)
         if not home.is_dir():

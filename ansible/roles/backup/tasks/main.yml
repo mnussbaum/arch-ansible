@@ -35,6 +35,11 @@
     src: restic-backup.service
     dest: /usr/lib/systemd/user/restic-backup.service
 
+- name: Install restic-backup start notification service
+  copy:
+    src: restic-backup-notify.service
+    dest: /usr/lib/systemd/user/restic-backup-notify.service
+
 - name: Install restic-backup timer
   copy:
     src: restic-backup.timer

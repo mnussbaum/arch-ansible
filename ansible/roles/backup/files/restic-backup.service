@@ -1,6 +1,9 @@
 [Unit]
 Description=Restic backup
 Wants=network.target
+# Warns about the PIN prompt before LoadCredential= triggers it.
+Wants=restic-backup-notify.service
+After=restic-backup-notify.service
 # Every credential comes from a pass-credential socket; Requires= starts the
 # sockets, so the host-specific ones need no preset line. The template turns
 # "-" in the instance back into "/", so this breaks on a hostname with "-".
