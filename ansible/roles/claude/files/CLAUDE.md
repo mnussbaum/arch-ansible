@@ -35,6 +35,7 @@
   production"). Same for PR descriptions.
 - Don't add a "Test plan" section to PR descriptions unless the repo's own
   instructions require one.
+- Don't add co-authored by lines for agents
 
 ## Code style
 
@@ -44,7 +45,11 @@
 - Unit tests should cover every branch, but only through a module's external
   interface, not its private fields or helpers.
 - Unit tests should always used fixed timestamps, never the current wall clock
-  time
+  time.
+- Name dictionary, map like containers with a format like `<value>_by_<key>`
+  where value and key describe the contents of the container.
+- Name variables by what domain level concept they contain, not what they are
+  at the language level.
 
 ### Python
 
