@@ -13,6 +13,7 @@
     "rust-analyzer-lsp@claude-plugins-official": true
   },
   "theme": "dark",
+  "editorMode": "vim",
   "agentPushNotifEnabled": true,
   "autoMode": {
     "environment": [
