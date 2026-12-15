@@ -50,6 +50,9 @@
   where value and key describe the contents of the container.
 - Name variables by what domain level concept they contain, not what they are
   at the language level.
+- Ensure deterministic behavior wherever possible.
+- Ensure database queries make use of indexes for filters and joins where
+  necessary.
 
 ### Python
 
