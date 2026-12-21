@@ -16,3 +16,21 @@ require("arborist").setup({
 	-- markdown.lua sets its own list-aware indentexpr
 	disable = { indent = { "markdown" } },
 })
+
+local parser_pins = require("parser_pins")
+
+-- An arborist update can move its parser pins, and arborist only builds
+-- missing parsers, so rebuild the ones the update left behind.
+vim.api.nvim_create_autocmd("PackChanged", {
+	callback = function(ev)
+		if ev.data.kind == "update" and ev.data.spec.name == "arborist.nvim" then
+			parser_pins.rebuild_in_background()
+		end
+	end,
+})
+
+-- TODO: Remove once every home has site/parser-pins.json. Homes made before
+-- parsers recorded their pins hold parsers built at unknown pins.
+if not vim.uv.fs_stat(parser_pins.record_path()) then
+	parser_pins.rebuild_in_background()
+end
