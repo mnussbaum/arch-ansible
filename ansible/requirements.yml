@@ -1,3 +1,11 @@
+# Installed straight from GitHub, pinned to commits, so refreshing the vendored
+# roles doesn't depend on Ansible Galaxy.
 roles:
-  - src: mnussbaum.base16-builder-ansible
-  - src: mnussbaum.firefox_ext_sideloader
+  - name: mnussbaum.base16-builder-ansible
+    src: https://github.com/mnussbaum/base16-builder-ansible.git
+    scm: git
+    version: 7538da47f49aed75302243da8c28e1f4f3dcb28e
+  - name: mnussbaum.firefox_ext_sideloader
+    src: https://github.com/mnussbaum/firefox_ext_sideloader.git
+    scm: git
+    version: 88270a03fcd75b459e8e43041e980d3824b6396f
