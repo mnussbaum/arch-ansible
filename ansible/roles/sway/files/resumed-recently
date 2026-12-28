@@ -1,0 +1,15 @@
+#!/bin/bash
+# Succeed if the system resumed from sleep within the last minute.
+# Usage: resumed-recently [resume-marker]
+
+set -o errexit
+set -o nounset
+set -o pipefail
+
+resume_marker=${1:-/run/last-resume}
+[[ -e "$resume_marker" ]] || exit 1
+
+resumed_at=$(stat --format=%Y "$resume_marker")
+now=$(date +%s)
+
+((now - resumed_at < 60))

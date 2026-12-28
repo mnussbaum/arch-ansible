@@ -1,0 +1,11 @@
+#!/bin/bash
+# Record when the system last resumed, for resumed-recently. Sleep hooks finish
+# before user sessions are thawed, so the session never sees a stale time.
+
+set -o errexit
+set -o nounset
+set -o pipefail
+
+if [[ "$1" == post ]]; then
+    touch /run/last-resume
+fi
