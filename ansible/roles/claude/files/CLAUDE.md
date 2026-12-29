@@ -23,6 +23,7 @@
 - Name branches `<TICKET>/mnussbaum/<kebab-description>`, with the ticket key in
   uppercase as written in the tracker.
 - Commit subjects are `<TICKET>: <message>`.
+- Wrap commit messages at 79 characters
 - Use third-person verbs ("Adds", "Fixes"), not imperative, in subject and body.
 - In repos not tracked with tickets the same rules apply with the ticket
   removed: `mnussbaum/<kebab-description>` and `Adds ...`.
