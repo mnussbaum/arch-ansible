@@ -108,9 +108,26 @@ cmp.setup.cmdline("?", {
 	},
 })
 
+-- cmp-cmdline keeps the typed `%` or `#` in front of the file name it expands to,
+-- so leave arguments starting with either to the built-in completion.
+local cmdline_mapping = cmp.mapping.preset.cmdline()
+local complete_with_cmp = cmdline_mapping["<Tab>"].c
+
+cmdline_mapping["<Tab>"].c = function(fallback)
+	local before_cursor = vim.fn.getcmdline():sub(1, vim.fn.getcmdpos() - 1)
+
+	if not before_cursor:find("%s[%%#]%S*$") then
+		return complete_with_cmp(fallback)
+	end
+
+	cmp.close()
+	-- "t" is needed for the key to trigger completion rather than insert a tab.
+	vim.api.nvim_feedkeys(vim.keycode("<Tab>"), "nt", false)
+end
+
 -- Ex mode completions
 cmp.setup.cmdline(":", {
-	mapping = cmp.mapping.preset.cmdline(),
+	mapping = cmdline_mapping,
 	sources = {
 		{ name = "path" },
 		{ name = "cmdline" },
