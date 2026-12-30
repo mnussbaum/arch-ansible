@@ -499,8 +499,9 @@ reaches homes in one of these ways, in order of preference:
 
 1. **System-wide**, where the tool reads a system location: `/etc/xdg/<tool>`
    (nvim, bat, ripgrep, waybar, ...), `/etc/ssh/ssh_config.d`, `/etc/gnupg`,
-   `/etc/claude-code/managed-settings.json`, `/etc/gitconfig.d`, `/etc/zsh`. It
-   lives in the image, so it changes with each update.
+   `/etc/claude-code/managed-settings.json`, `/etc/claude-code/.claude/skills`,
+   `/etc/gitconfig.d`, `/etc/zsh`. It lives in the image, so it changes with each
+   update.
 2. **Linked in at login**, for files a tool only reads from the home (Ghostty's
    config, Firefox's `user.js` and `userChrome`/`userContent.css`). The role
    installs the file under `/usr/share/arch-ansible-home/<tool>/` and a
