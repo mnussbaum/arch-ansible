@@ -7,3 +7,5 @@ backup_unsynced_paths:
   - Projects
   # Until zsh history becomes a Syncthing folder (docs/plan-zsh-history-sync.md).
   - .local/share/.zsh_history
+  # Gramps family trees: live databases, which Syncthing could corrupt.
+  - .local/share/gramps
